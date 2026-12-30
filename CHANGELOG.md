@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to **Graphite** are documented in this file.
+
+## [1.0.0] — 2026-12-30
+
+First production release of **Graphite — Modernist Markdown Viewer & A4 Print Studio** for Windows 11.
+
+### Highlights
+- Native Windows 11 single-binary Rust desktop app (`graphite.exe`) with embedded Bauhaus/Swiss modernist icon (`graphite.ico` & `graphite-256.png`).
+- File-by-file multi-tab interface with duplicate path prevention, drag-and-drop, CLI arguments, `Ctrl+Tab` cycling, and instant reflow on window resize or `F11` fullscreen.
+- Dual viewing modes sharing 6 typography presets (`표준 문서`, `메모장 와이드`, `보고서·학술 명조`, `집중 독서`, `기술 명세·코딩`, `그래파이트 다크` with automatic white-paper print conversion).
+- Precision `210mm × 297mm` A4 pagination engine with orphan-heading protection, `thead`-cloning table splits, code-block line splits, explicit `<!-- pagebreak -->` directives, and local relative image serving (`graphite://localhost/asset/...`).
+- Read-only-first safety model with explicit `[편집 모드]` → `[저장]` / `[편집]` transitions, zero auto-save, `is_dirty` confirmation guards on misclick/close, and byte-for-byte disk immutability when closing unsaved.
+- Mode-aware dual-shortcut zoom (`40%–300%`): both `Ctrl+Shift+(+/-/0/Wheel)` and `Ctrl+(+/-/0/Wheel)`. Notepad mode scales font size while fixing column measure so characters per line strictly decrease; A4 layout mode scales physical sheets with invariant line/page breaks.
+- Long-document reading utilities: `Ctrl+F` floating document search, `Ctrl+Shift+O` collapsible heading outline (`TOC`), and `F5` reload with external `mtime` change detection banner.
+- Verified with 31 Rust unit/integration tests, Headless Microsoft Edge DOM geometry & screenshot audits, and real A4 Print-to-PDF inspection.
+
+## [0.5.1] — 2026-12-30
+- **Fix**: Removed stale `.hidden` class on `#editor-view` so the Edit Mode markdown textarea displays cleanly (caught via Headless Edge screenshot audit).
+- **Fix**: Computed fixed base-scale `--theme-sentence-max-px` so Notepad Mode zoom (`160%`) strictly decreases characters per line (`54 → 33`) instead of scaling `ch` width along with font size.
+- **Polish**: Stripped Windows verbatim `\\?\` prefix when displaying file paths in tab tooltips and bottom status bar; added unit test.
+- **Polish**: Added subtle light backing frame for embedded diagrams under `그래파이트 다크` theme and refined CommonMark bold boundary in `samples/01_graphite_guide.md`.
+
+## [0.5.0] — 2026-12-30
+- Added `tests/integration_tests.rs` covering all stress samples, XSS audit, byte-for-byte disk immutability, explicit save BOM/CRLF roundtrip, external modification reload, asset security, and repeated stress-render latency.
+- Added `examples/render_snapshot.rs` and `tools/verify_ui.py` Headless Microsoft Edge DOM geometry, screenshot, and A4 PDF verification harness.
+
+## [0.4.0] — 2026-12-30
+- Added real-time unsaved dirty dot (`●`) and status pill updates while typing in Edit Mode.
+- Added `Ctrl+Tab` / `Ctrl+Shift+Tab` tab cycling across open documents.
+- Added non-intrusive toast notice when invoking print during unsaved editing (prints saved original while preserving strict explicit-save rules).
+
+## [0.3.0] — 2026-12-30
+- Fixed A4 table/code splitting probe isolation (`#a4-split-probe`) so splitting never detaches measurement siblings.
+- Trimmed trailing empty pages after `<!-- pagebreak -->` and expanded footer clearance.
+- Enforced shared `sentence_max_ch` measure parity across Notepad Mode and A4 Layout Mode.
+- Blocked WebView navigation hijacking via `with_navigation_handler` and added safe `OpenExternalUrl` allow-list handling.
+
+## [0.2.0] — 2026-12-30
+- Built complete Windows 11 native shell (`tao 0.38.1`, `wry 0.58.3`, `rfd 0.18.0`, `png 0.18.1`) with embedded `graphite://` custom protocol, drag-and-drop, CLI file opening, `F11` fullscreen, and native `rfd` unsaved-change confirmation dialogs.
+- Built Bauhaus/Swiss modernist UI (`src/ui/{index.html,styles.css,app.js}`), dual modes, `Ctrl+F` search, collapsible TOC drawer, `F5` external modification polling, and A4 `@media print` pipeline.
+- Added `samples/` corpus (`sample_diagram.svg`, `01_graphite_guide.md`, `02_pagination_stress.md`, `03_security_and_edge_cases.md`).
+
+## [0.1.3] — 2026-12-30
+- Implemented `src/file_io.rs` (UTF-8/BOM, CRLF/LF preservation, explicit-save writer, `mtime` reader, secure image-only asset resolver) and `src/state.rs` (multi-tab state machine, `is_dirty` guard outcomes, external change detector, zoom clamp `40%–300%`).
+
+## [0.1.2] — 2026-12-30
+- Implemented `src/markdown.rs` (`pulldown-cmark` GFM parser, H1–H4 TOC extractor, fenced-code-aware `<!-- pagebreak -->` directive, double-encoding-safe relative image rewriting, strict `ammonia` XSS sanitization with `data:` filtering).
+
+## [0.1.1] — 2026-12-30
+- Implemented `src/theme.rs` with 6 curated shared typography presets.
+
+## [0.1.0] — 2026-12-30
+- Initialized Graphite repository, isolated project-local Rust virtual environment (`.rust-env/`), `build.rs` Win32 icon resource embedding, `src/error.rs`, brand icon assets, and documentation.
