@@ -268,6 +268,42 @@ HARNESS_JS = r"""
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
       emitReport({ scenario, a4: measureA4Sheets() });
+    } else if (scenario === 'options_ko') {
+      snap.view_mode = 'layout_a4';
+      snap.resolved_lang = 'ko';
+      snap.system_lang = 'ko';
+      snap.is_portable = true;
+      snap.settings.language = 'system';
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      window.__graphiteOpenOptions();
+      await new Promise((r) => setTimeout(r, 120));
+      const modalVisible = !document.getElementById('options-modal').classList.contains('hidden');
+      const secCount = document.querySelectorAll('#options-modal .opt-section').length;
+      emitReport({ scenario, modalVisible, secCount, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, editionText: document.getElementById('opt-edition-pill').textContent });
+    } else if (scenario === 'options_en') {
+      snap.view_mode = 'layout_a4';
+      snap.resolved_lang = 'en';
+      snap.system_lang = 'en';
+      snap.is_portable = false;
+      snap.settings.language = 'en';
+      const enThemes = {
+        'standard': 'Standard Document (Default)',
+        'wide-notepad': 'Wide Notepad',
+        'report-serif': 'Report Serif',
+        'focused-reading': 'Focused Reading',
+        'tech-mono': 'Tech Mono',
+        'graphite-dark': 'Graphite Dark',
+      };
+      snap.themes.forEach((th) => { if (enThemes[th.id]) th.name = enThemes[th.id]; });
+      if (enThemes[snap.active_theme.id]) snap.active_theme.name = enThemes[snap.active_theme.id];
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      window.__graphiteOpenOptions();
+      await new Promise((r) => setTimeout(r, 120));
+      const modalVisible = !document.getElementById('options-modal').classList.contains('hidden');
+      const secCount = document.querySelectorAll('#options-modal .opt-section').length;
+      emitReport({ scenario, modalVisible, secCount, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, modeNotepadText: document.getElementById('btn-mode-notepad').textContent, statusText: document.getElementById('status-mode-pill').textContent, optTitle: document.getElementById('opt-modal-title').textContent });
     } else {
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
@@ -440,6 +476,8 @@ def main() -> int:
             ("guide", "report_serif", "07_report_serif.png"),
             ("guide", "edit_mode", "08_edit_mode.png"),
             ("guide", "toc_and_search", "09_toc_and_search.png"),
+            ("guide", "options_ko", "11_options_ko.png"),
+            ("guide", "options_en", "12_options_en.png"),
         ]
 
         for doc_key, sc_name, png_name in scenarios:
@@ -505,6 +543,15 @@ def main() -> int:
             failures.append("Ctrl+F search found 0 hits for 'Graphite'")
         if ts["tocCount"] != ts["expectedToc"]:
             failures.append(f"TOC count mismatch: {ts['tocCount']} != {ts['expectedToc']}")
+
+        oko = reports["options_ko"]
+        oen = reports["options_en"]
+        print(f"  [Options KO] visible={oko['modalVisible']} sections={oko['secCount']} btn={oko['optBtnText']} edition={oko['editionText']}")
+        print(f"  [Options EN] visible={oen['modalVisible']} sections={oen['secCount']} btn={oen['optBtnText']} title={oen['optTitle']} edit={oen['editBtnText']} status={oen['statusText']}")
+        if not (oko["modalVisible"] and oko["secCount"] == 4 and oko["optBtnText"] == "옵션" and oko["editionText"] == "포터블 모드"):
+            failures.append(f"Options KO check failed: {oko}")
+        if not (oen["modalVisible"] and oen["secCount"] == 4 and oen["optBtnText"] == "Options" and oen["optTitle"] == "Options" and oen["editBtnText"] == "Edit Mode" and oen["statusText"] == "Read-Only"):
+            failures.append(f"Options EN check failed: {oen}")
 
         pdf_size = pdf_path.stat().st_size
         print(f"  [Print PDF] {pdf_path.name} ({pdf_size:,} bytes)")

@@ -6,11 +6,11 @@
   <title>Graphite</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body data-mode="notepad" data-edit="read_only" data-dark="false">
+<body data-mode="notepad" data-edit="read_only" data-dark="false" data-page-numbers="true" data-print-white="true" data-notepad-pb="true" data-editor-wrap="true">
   <!-- Top Window Chrome (hidden on print) -->
   <header class="app-chrome no-print">
     <!-- Row 1: Tab Strip -->
-    <div class="tab-bar" role="tablist" aria-label="열린 문서 탭">
+    <div class="tab-bar" role="tablist" aria-label="Open document tabs">
       <div class="brand-mark" title="Graphite — Modernist Markdown Viewer & A4 Print Studio">
         <img src="/graphite.svg" alt="Graphite" class="brand-icon" />
         <span class="brand-name">Graphite</span>
@@ -26,38 +26,38 @@
     <div class="toolbar">
       <div class="toolbar-group toolbar-left">
         <button id="btn-toc" class="tool-btn" title="목차 토글 (Ctrl+Shift+O)">
-          <span class="btn-glyph">≡</span><span>목차</span>
+          <span class="btn-glyph">≡</span><span id="lbl-toc">목차</span>
         </button>
         <button id="btn-open" class="tool-btn" title="Markdown 파일 열기 (Ctrl+O)">
-          <span>열기</span>
+          <span id="lbl-open">열기</span>
         </button>
         <button id="btn-reload" class="tool-btn" title="파일 새로고침 (F5)">
-          <span class="btn-glyph">↻</span><span>새로고침</span>
+          <span class="btn-glyph">↻</span><span id="lbl-reload">새로고침</span>
         </button>
         <button id="btn-print" class="tool-btn" title="A4 프린터 인쇄 (Ctrl+P)">
-          <span>인쇄 (A4)</span>
+          <span id="lbl-print">인쇄 (A4)</span>
         </button>
       </div>
 
       <div class="toolbar-group toolbar-center">
-        <div class="mode-switch" role="group" aria-label="열람 모드">
+        <div class="mode-switch" role="group" aria-label="View mode">
           <button id="btn-mode-notepad" class="mode-btn active" title="메모장 모드 (연속 리플로우)">메모장 모드</button>
           <button id="btn-mode-layout" class="mode-btn" title="레이아웃 모드 (A4 210×297mm)">레이아웃 모드 (A4)</button>
         </div>
 
         <label class="theme-picker" title="메모장·레이아웃 공유 테마">
-          <span class="theme-label">테마</span>
-          <select id="theme-select" aria-label="문서 표시 테마"></select>
+          <span id="lbl-theme" class="theme-label">테마</span>
+          <select id="theme-select" aria-label="Theme"></select>
         </label>
 
         <div class="zoom-control" title="Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)">
-          <button id="btn-zoom-out" class="zoom-btn" aria-label="축소">−</button>
+          <button id="btn-zoom-out" class="zoom-btn" aria-label="Zoom out">−</button>
           <button id="btn-zoom-reset" class="zoom-readout" title="100%로 초기화 (Ctrl+Shift+0)">100%</button>
-          <button id="btn-zoom-in" class="zoom-btn" aria-label="확대">+</button>
+          <button id="btn-zoom-in" class="zoom-btn" aria-label="Zoom in">+</button>
         </div>
 
         <button id="btn-search" class="tool-btn" title="문서 내 검색 (Ctrl+F)">
-          <span>검색</span>
+          <span id="lbl-search">검색</span>
         </button>
       </div>
 
@@ -71,13 +71,16 @@
           <button id="btn-exit-edit" class="exit-edit-btn" title="저장하지 않고 읽기 전용으로 복귀">편집</button>
         </div>
 
+        <button id="btn-options" class="tool-btn options-btn" title="옵션 (Ctrl+,)">
+          <span class="btn-glyph">⚙</span><span id="lbl-options">옵션</span>
+        </button>
         <button id="btn-fullscreen" class="tool-btn fullscreen-btn" title="전체화면 전환 (F11)">전체화면</button>
       </div>
     </div>
 
     <!-- External Disk Change Notification Banner -->
     <div id="external-banner" class="external-banner hidden">
-      <span>외부 프로그램에서 이 파일이 수정되었습니다.</span>
+      <span id="lbl-banner-text">외부 프로그램에서 이 파일이 수정되었습니다.</span>
       <button id="btn-banner-reload" class="banner-action-btn">지금 새로고침 (F5)</button>
       <button id="btn-banner-dismiss" class="banner-dismiss-btn" title="알림 닫기">×</button>
     </div>
@@ -86,9 +89,9 @@
   <!-- Main Workspace -->
   <div class="workspace">
     <!-- Collapsible Heading Outline (TOC) Drawer -->
-    <aside id="toc-drawer" class="toc-drawer no-print hidden" aria-label="문서 목차">
+    <aside id="toc-drawer" class="toc-drawer no-print hidden" aria-label="Document outline">
       <div class="toc-header">
-        <span class="toc-title">목차 (OUTLINE)</span>
+        <span id="lbl-toc-title" class="toc-title">목차 (OUTLINE)</span>
         <button id="btn-toc-close" class="toc-close-btn" title="목차 닫기">×</button>
       </div>
       <nav id="toc-list" class="toc-list"></nav>
@@ -125,7 +128,7 @@
         <!-- Editing Mode (in-memory raw Markdown draft buffer) -->
         <section id="editor-view" class="editor-view no-print">
           <div class="editor-meta">
-            <span class="editor-badge">편집 모드 · 자동 저장 안 됨</span>
+            <span id="lbl-editor-badge" class="editor-badge">편집 모드 · 자동 저장 안 됨</span>
             <span id="editor-stats" class="editor-stats">0줄 · 0자</span>
           </div>
           <textarea
@@ -137,6 +140,170 @@
         </section>
       </div>
     </main>
+  </div>
+
+  <!-- Options Modal (Ctrl+,) -->
+  <div id="options-modal" class="options-backdrop no-print hidden" role="dialog" aria-modal="true" aria-labelledby="opt-modal-title">
+    <div class="options-dialog">
+      <div class="options-header">
+        <div class="options-title-wrap">
+          <span class="options-gear">⚙</span>
+          <h2 id="opt-modal-title" class="options-title">옵션</h2>
+          <span id="opt-version-badge" class="options-version">v1.0.0</span>
+        </div>
+        <button id="btn-options-close" class="options-close-btn" aria-label="Close options">×</button>
+      </div>
+
+      <div class="options-body">
+        <!-- Section 1: Language -->
+        <section class="opt-section">
+          <h3 id="opt-sec-lang" class="opt-section-title">언어 (Language)</h3>
+          <p id="opt-lang-desc" class="opt-desc">기본값은 Windows 언어 설정을 따르며, 한국어와 영어를 지원합니다.</p>
+          <div class="opt-lang-grid" role="radiogroup" aria-label="Language selection">
+            <button type="button" class="opt-lang-card" data-lang="system">
+              <strong id="opt-lang-system-title">Windows 기본 설정</strong>
+              <span id="opt-lang-system-sub">감지됨: 한국어</span>
+            </button>
+            <button type="button" class="opt-lang-card" data-lang="ko">
+              <strong>한국어</strong>
+              <span>Korean (ko-KR)</span>
+            </button>
+            <button type="button" class="opt-lang-card" data-lang="en">
+              <strong>English</strong>
+              <span>English (en-US)</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Section 2: Appearance & Reading -->
+        <section class="opt-section">
+          <h3 id="opt-sec-appearance" class="opt-section-title">화면 및 열람</h3>
+
+          <div class="opt-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-default-mode" class="opt-label">기본 열람 모드</div>
+              <div id="opt-sub-default-mode" class="opt-sub">시작 시 적용할 기본 문서 표시 방식</div>
+            </div>
+            <select id="opt-default-mode" class="opt-select">
+              <option id="opt-mode-notepad-opt" value="notepad">메모장 모드</option>
+              <option id="opt-mode-layout-opt" value="layout_a4">레이아웃 모드 (A4)</option>
+            </select>
+          </div>
+
+          <div class="opt-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-theme" class="opt-label">기본 표시 테마</div>
+              <div id="opt-sub-theme" class="opt-sub">메모장 모드와 A4 레이아웃 모드에 동일하게 적용</div>
+            </div>
+            <select id="opt-theme" class="opt-select"></select>
+          </div>
+
+          <div class="opt-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-zoom" class="opt-label">기본 배율</div>
+              <div id="opt-sub-zoom" class="opt-sub">새 문서 열기 시 적용할 기본 배율 (40% ~ 300%)</div>
+            </div>
+            <div class="opt-range-wrap">
+              <input id="opt-default-zoom" class="opt-range" type="range" min="40" max="300" step="10" value="100" />
+              <span id="opt-default-zoom-val" class="opt-range-val">100%</span>
+            </div>
+          </div>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-toc-startup" class="opt-label">시작 시 목차(Outline) 패널 자동 열기</div>
+              <div id="opt-sub-toc-startup" class="opt-sub">프로그램을 열 때 왼쪽 목차 드로어를 펼쳐 둡니다</div>
+            </div>
+            <input id="opt-toc-startup" type="checkbox" class="opt-switch" />
+          </label>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-ctrl-zoom" class="opt-label">Shift 없이 Ctrl + (±, 휠) 배율 조절 허용</div>
+              <div id="opt-sub-ctrl-zoom" class="opt-sub">끄면 Ctrl + Shift + (±, 휠) 단축키만 동작합니다</div>
+            </div>
+            <input id="opt-ctrl-zoom" type="checkbox" class="opt-switch" />
+          </label>
+        </section>
+
+        <!-- Section 3: A4 Layout & Printing -->
+        <section class="opt-section">
+          <h3 id="opt-sec-print" class="opt-section-title">A4 레이아웃 및 인쇄</h3>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-page-numbers" class="opt-label">A4 페이지 번호 표시</div>
+              <div id="opt-sub-page-numbers" class="opt-sub">각 A4 용지 하단에 1 / N 페이지 번호를 표시합니다</div>
+            </div>
+            <input id="opt-page-numbers" type="checkbox" class="opt-switch" />
+          </label>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-print-white" class="opt-label">다크 테마 인쇄 시 자동 백색 용지 변환</div>
+              <div id="opt-sub-print-white" class="opt-sub">잉크 절약을 위해 인쇄 시 흰 배경과 검은 글씨로 전환합니다</div>
+            </div>
+            <input id="opt-print-white" type="checkbox" class="opt-switch" />
+          </label>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-notepad-pb" class="opt-label">메모장 모드에서 페이지 나눔 구분선 표시</div>
+              <div id="opt-sub-notepad-pb" class="opt-sub">&lt;!-- pagebreak --&gt; 위치를 점선으로 안내합니다</div>
+            </div>
+            <input id="opt-notepad-pb" type="checkbox" class="opt-switch" />
+          </label>
+        </section>
+
+        <!-- Section 4: Editing & File Safety -->
+        <section class="opt-section">
+          <h3 id="opt-sec-editor" class="opt-section-title">편집 및 파일 안전</h3>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-confirm-discard" class="opt-label">미저장 변경 사항 파기·종료 시 확인 창 표시</div>
+              <div id="opt-sub-confirm-discard" class="opt-sub">디스크 자동 저장은 항상 비활성화되어 있습니다</div>
+            </div>
+            <input id="opt-confirm-discard" type="checkbox" class="opt-switch" />
+          </label>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-watch-ext" class="opt-label">외부 파일 변경 자동 감지 알림</div>
+              <div id="opt-sub-watch-ext" class="opt-sub">다른 프로그램이 파일을 수정하면 새로고침 배너를 표시합니다</div>
+            </div>
+            <input id="opt-watch-ext" type="checkbox" class="opt-switch" />
+          </label>
+
+          <div class="opt-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-tab-size" class="opt-label">편집기 탭 들여쓰기</div>
+              <div id="opt-sub-tab-size" class="opt-sub">편집 모드에서 Tab 키 입력 시 삽입할 공백 수</div>
+            </div>
+            <select id="opt-tab-size" class="opt-select">
+              <option id="opt-tab-2" value="2">2 스페이스</option>
+              <option id="opt-tab-4" value="4">4 스페이스</option>
+            </select>
+          </div>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-word-wrap" class="opt-label">편집기 자동 줄바꿈</div>
+              <div id="opt-sub-word-wrap" class="opt-sub">긴 Markdown 줄을 창 너비에 맞춰 자동으로 감쌉니다</div>
+            </div>
+            <input id="opt-word-wrap" type="checkbox" class="opt-switch" />
+          </label>
+        </section>
+      </div>
+
+      <div class="options-footer">
+        <span id="opt-edition-pill" class="opt-edition-pill">설치 모드</span>
+        <div class="options-footer-actions">
+          <button id="btn-options-reset" class="opt-btn-secondary">기본값 복원</button>
+          <button id="btn-options-done" class="opt-btn-primary">닫기</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Offscreen A4 Block Measurement Sandbox (always at scale 1.0, never printed) -->
@@ -161,7 +328,7 @@
       <span class="status-sep">|</span>
       <span id="status-zoom-info" class="status-item">100%</span>
       <span class="status-sep">|</span>
-      <span class="status-hint">Ctrl+Shift+휠/± 배율 · Ctrl+F 검색 · F5 새로고침 · F11 전체화면</span>
+      <span id="status-hint" class="status-hint">Ctrl+Shift+휠/± 배율 · Ctrl+F 검색 · F5 새로고침 · Ctrl+, 옵션</span>
     </div>
   </footer>
 

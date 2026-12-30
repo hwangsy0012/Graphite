@@ -1,6 +1,10 @@
 use crate::error::AppError;
 use crate::file_io::{LineEnding, read_markdown_file, read_mtime, write_markdown_file};
+use crate::i18n::{
+    ResolvedLang, resolve_language, untitled_title, welcome_markdown, welcome_title,
+};
 use crate::markdown::{RenderedMarkdown, TocEntry, render_markdown};
+use crate::settings::AppSettings;
 use crate::theme::{ThemePreset, ThemeRegistry};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -14,68 +18,8 @@ pub const ZOOM_MAX: u16 = 300;
 pub const ZOOM_STEP: i16 = 10;
 pub const ZOOM_DEFAULT: u16 = 100;
 
-/// Built-in welcome guide shown when Graphite launches without CLI file arguments.
-pub const WELCOME_MARKDOWN: &str = r#"# Graphite에 오신 것을 환영합니다
-
-**Graphite**는 Windows 11을 위해 설계된 **모더니즘 Markdown 열람 · A4 인쇄 스튜디오**입니다.  
-왼쪽 상단에서 `.md` 파일을 열거나, 탐색기에서 창 위로 파일을 끌어다 놓아 바로 열람할 수 있습니다.
-
----
-
-## 1. 두 가지 열람 모드
-
-| 모드 | 특징 | 배율(`Ctrl + Shift + +/-, 휠`) 동작 |
-| :--- | :--- | :--- |
-| **메모장 모드** | 페이지 구분 없이 창 너비에 맞춰 연속 리플로우 | 글꼴 크기가 커져 **한 줄당 글자 수가 감소** |
-| **레이아웃 모드 (A4)** | `210mm × 297mm` A4 용지 시트 단위 자동 분할 | 줄바꿈·페이지 분할 고정, **종이 자체가 확대/축소** |
-
-- 두 모드는 **동일한 6종 타이포그래피 테마**(글꼴 종류·크기·문단 너비·문장 너비)를 공유합니다.
-- **그래파이트 다크** 테마를 선택해도 실제 A4 프린터 출력 시에는 자동으로 **백색 용지** 배색으로 전환되어 잉크를 아낍니다.
-
-## 2. 안전한 읽기 전용 · 편집 모델
-
-- 파일은 항상 **읽기 전용(Read-Only)** 상태로 열립니다.
-- 상단 **`[편집 모드]`** 버튼을 누르면 **`[저장]`** 과 **`[편집]`** 버튼이 나타납니다.
-- **`[저장]`** 을 누를 때만 디스크에 기록되며, 둘 중 어느 버튼을 눌러도 다시 읽기 전용으로 돌아옵니다.
-- **자동 저장 없음**: 저장하지 않고 창을 닫으면 원본 `.md` 파일은 바이트 단위로 100% 보존됩니다.
-
-## 3. 자주 쓰는 단축키
-
-- `Ctrl + O`: `.md` 파일 열기 (다중 선택 가능)
-- `Ctrl + Shift + (+ / - / 0 / 마우스 휠)` 또는 `Ctrl + (+ / - / 0 / 마우스 휠)`: 배율 조절
-- `Ctrl + F`: 문서 내 검색
-- `Ctrl + Shift + O`: 목차(Outline) 드로어 토글
-- `F5`: 디스크 파일 새로고침 (외부 수정 시 상단 알림 배너 자동 표시)
-- `F11`: 전체화면 전환
-- `Ctrl + P`: Windows 11 A4 인쇄
-
-> [!TIP]  
-> Markdown 문서 안에 `<!-- pagebreak -->` 한 줄을 넣으면 A4 레이아웃 모드와 인쇄 시 해당 위치에서 즉시 다음 용지로 넘어갑니다.
-
-<!-- pagebreak -->
-
-## 4. A4 페이지 분할 미리보기
-
-이 섹션은 `<!-- pagebreak -->` 지시어로 **두 번째 A4 용지 시트**에 배치되었습니다.  
-상단 모드 토글에서 **`레이아웃 모드 (A4)`** 를 선택하면 실제 A4 용지 비율(`210 × 297 mm`)과 여백을 바로 확인할 수 있습니다.
-
-### 체크리스트 테스트
-
-- [x] 파일별 다중 탭 인터페이스 및 중복 열기 방지
-- [x] 메모장 모드 vs A4 레이아웃 모드 실시간 전환
-- [x] 6종 공유 타이포그래피 테마
-- [x] 읽기 전용 기본 동작 및 미저장 원본 보호
-- [x] 로컬 상대 경로 이미지, 제목 고립 방지, `<!-- pagebreak -->`
-- [x] `Ctrl + F` 검색, 목차 점프, `F5` 외부 변경 감지
-
-### 코드 블록 예시
-
-```rust
-fn main() {
-    println!("Graphite — Modernist Markdown Viewer & A4 Print Studio");
-}
-```
-"#;
+/// Built-in Korean welcome guide (retained for backward compatibility).
+pub const WELCOME_MARKDOWN: &str = crate::i18n::WELCOME_MARKDOWN_KO;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -183,6 +127,11 @@ pub struct UiSnapshot {
     pub themes: Vec<ThemePreset>,
     pub toc_open: bool,
     pub fullscreen: bool,
+    pub settings: AppSettings,
+    pub resolved_lang: ResolvedLang,
+    pub system_lang: ResolvedLang,
+    pub is_portable: bool,
+    pub settings_path: String,
     pub tabs: Vec<TabSummaryDto>,
     pub active_tab: Option<ActiveTabDto>,
 }
@@ -196,6 +145,10 @@ pub struct AppState {
     pub theme_id: String,
     pub toc_open: bool,
     pub fullscreen: bool,
+    pub settings: AppSettings,
+    pub settings_path: PathBuf,
+    pub is_portable: bool,
+    pub system_lang: ResolvedLang,
     pub tab_base_dirs: Arc<RwLock<HashMap<u64, PathBuf>>>,
 }
 
@@ -207,31 +160,52 @@ impl Default for AppState {
 
 impl AppState {
     pub fn new_with_welcome() -> Self {
+        Self::from_settings(
+            AppSettings::default(),
+            PathBuf::from("settings.json"),
+            false,
+            ResolvedLang::Ko,
+        )
+    }
+
+    pub fn from_settings(
+        mut settings: AppSettings,
+        settings_path: PathBuf,
+        is_portable: bool,
+        system_lang: ResolvedLang,
+    ) -> Self {
+        settings.sanitize();
+        let resolved_lang = resolve_language(settings.language, system_lang);
         let tab_base_dirs = Arc::new(RwLock::new(HashMap::new()));
         let mut state = Self {
             tabs: Vec::new(),
             active_tab_id: None,
             next_tab_id: 1,
-            view_mode: ViewMode::Notepad,
-            theme_id: ThemeRegistry::DEFAULT_ID.to_string(),
-            toc_open: false,
+            view_mode: settings.default_view_mode,
+            theme_id: settings.theme_id.clone(),
+            toc_open: settings.open_toc_on_startup,
             fullscreen: false,
+            settings,
+            settings_path,
+            is_portable,
+            system_lang,
             tab_base_dirs,
         };
         let welcome_id = state.next_tab_id;
         state.next_tab_id += 1;
-        let rendered = render_markdown(WELCOME_MARKDOWN, welcome_id);
+        let welcome_md = welcome_markdown(resolved_lang);
+        let rendered = render_markdown(welcome_md, welcome_id);
         state.tabs.push(TabState {
             id: welcome_id,
             file_path: None,
-            title: "시작 가이드.md".into(),
+            title: welcome_title(resolved_lang).into(),
             is_welcome: true,
-            disk_content: WELCOME_MARKDOWN.to_string(),
-            draft_content: WELCOME_MARKDOWN.to_string(),
+            disk_content: welcome_md.to_string(),
+            draft_content: welcome_md.to_string(),
             has_bom: false,
             line_ending: LineEnding::Lf,
             edit_mode: EditMode::ReadOnly,
-            zoom_percent: ZOOM_DEFAULT,
+            zoom_percent: state.settings.default_zoom_percent,
             scroll_ratio: 0.0,
             last_mtime: None,
             externally_modified: false,
@@ -239,6 +213,43 @@ impl AppState {
         });
         state.active_tab_id = Some(welcome_id);
         state
+    }
+
+    pub fn resolved_lang(&self) -> ResolvedLang {
+        resolve_language(self.settings.language, self.system_lang)
+    }
+
+    pub fn apply_settings(&mut self, mut next: AppSettings) {
+        next.sanitize();
+        let prev_mode = self.settings.default_view_mode;
+        let prev_zoom = self.settings.default_zoom_percent;
+        self.theme_id = next.theme_id.clone();
+        if next.default_view_mode != prev_mode {
+            self.view_mode = next.default_view_mode;
+        }
+        let zoom_changed = next.default_zoom_percent != prev_zoom;
+        self.settings = next;
+
+        let next_zoom = self.settings.default_zoom_percent;
+        if zoom_changed && let Some(tab) = self.active_tab_mut() {
+            tab.zoom_percent = next_zoom;
+        }
+
+        let lang = self.resolved_lang();
+        let welcome_md = welcome_markdown(lang);
+        let welcome_name = welcome_title(lang);
+        for tab in &mut self.tabs {
+            if tab.is_welcome && tab.edit_mode == EditMode::ReadOnly && !tab.is_dirty() {
+                tab.title = welcome_name.into();
+                tab.disk_content = welcome_md.to_string();
+                tab.draft_content = welcome_md.to_string();
+                tab.rerender();
+            }
+        }
+    }
+
+    pub fn reset_settings(&mut self) {
+        self.apply_settings(AppSettings::default());
     }
 
     pub fn active_tab(&self) -> Option<&TabState> {
@@ -306,7 +317,7 @@ impl AppState {
             has_bom: loaded.has_bom,
             line_ending: loaded.line_ending,
             edit_mode: EditMode::ReadOnly,
-            zoom_percent: ZOOM_DEFAULT,
+            zoom_percent: self.settings.default_zoom_percent,
             scroll_ratio: 0.0,
             last_mtime: loaded.mtime,
             externally_modified: false,
@@ -319,19 +330,23 @@ impl AppState {
     pub fn new_untitled_tab(&mut self) -> u64 {
         let id = self.next_tab_id;
         self.next_tab_id += 1;
-        let initial = "# 새 문서\n\n";
+        let lang = self.resolved_lang();
+        let initial = match lang {
+            ResolvedLang::Ko => "# 새 문서\n\n",
+            ResolvedLang::En => "# New Document\n\n",
+        };
         let rendered = render_markdown(initial, id);
         self.tabs.push(TabState {
             id,
             file_path: None,
-            title: format!("제목 없음-{id}.md"),
+            title: untitled_title(lang, id),
             is_welcome: false,
             disk_content: initial.to_string(),
             draft_content: initial.to_string(),
             has_bom: false,
             line_ending: LineEnding::Lf,
             edit_mode: EditMode::ReadOnly,
-            zoom_percent: ZOOM_DEFAULT,
+            zoom_percent: self.settings.default_zoom_percent,
             scroll_ratio: 0.0,
             last_mtime: None,
             externally_modified: false,
@@ -508,11 +523,13 @@ impl AppState {
 
     pub fn set_view_mode(&mut self, mode: ViewMode) {
         self.view_mode = mode;
+        self.settings.default_view_mode = mode;
     }
 
     pub fn set_theme(&mut self, theme_id: &str) {
         let valid = ThemeRegistry::find(theme_id);
-        self.theme_id = valid.id;
+        self.theme_id = valid.id.clone();
+        self.settings.theme_id = valid.id;
     }
 
     pub fn set_zoom(&mut self, percent: u16) {
@@ -569,8 +586,12 @@ impl AppState {
     }
 
     pub fn snapshot(&self) -> UiSnapshot {
-        let active_theme = ThemeRegistry::find(&self.theme_id);
-        let themes = ThemeRegistry::all();
+        let lang = self.resolved_lang();
+        let active_theme = ThemeRegistry::find(&self.theme_id).localized(lang);
+        let themes = ThemeRegistry::all()
+            .into_iter()
+            .map(|t| t.localized(lang))
+            .collect();
         let tabs = self
             .tabs
             .iter()
@@ -608,6 +629,11 @@ impl AppState {
             themes,
             toc_open: self.toc_open,
             fullscreen: self.fullscreen,
+            settings: self.settings.clone(),
+            resolved_lang: lang,
+            system_lang: self.system_lang,
+            is_portable: self.is_portable,
+            settings_path: display_path(&self.settings_path),
             tabs,
             active_tab,
         }

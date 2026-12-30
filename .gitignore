@@ -11,3 +11,4 @@ Desktop.ini
 *.pdb
 *.exe
 /verify_out/
+/dist/

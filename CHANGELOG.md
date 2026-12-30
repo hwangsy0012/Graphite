@@ -7,6 +7,11 @@ All notable changes to **Graphite** are documented in this file.
 First production release of **Graphite — Modernist Markdown Viewer & A4 Print Studio** for Windows 11.
 
 ### Highlights
+- **Options Menu (`Ctrl + ,`)**: Full modernist settings dialog controlling language, default view mode, theme, default zoom (`40%–300%`), startup outline drawer, `Ctrl`-without-`Shift` zoom toggle, A4 page numbers, dark-to-white ink-saving print toggle, Notepad pagebreak dividers, unsaved-change confirmation guard, external file watcher, editor tab width (2/4), and editor word wrap.
+- **Auto-Detected Korean & English i18n**: Defaults to the Windows display language (`GetUserDefaultUILanguage`), with live switching between Korean (`한국어`) and English across the toolbar, Options dialog, theme names, welcome guide, toasts, and native Windows dialogs.
+- **Windows 11 Setup Installer & Portable Edition**:
+  - `Graphite_Setup_v1.0.0.exe` — Native Rust per-user installer & uninstaller with Start Menu/Desktop shortcuts, `.md`/`.markdown` "Open with" registration, and bilingual Korean/English wizard.
+  - `Graphite_v1.0.0.exe` — Zero-install single-file portable edition storing preferences in `graphite.settings.json` beside the executable.
 - Native Windows 11 single-binary Rust desktop app (`graphite.exe`) with embedded Bauhaus/Swiss modernist icon (`graphite.ico` & `graphite-256.png`).
 - File-by-file multi-tab interface with duplicate path prevention, drag-and-drop, CLI arguments, `Ctrl+Tab` cycling, and instant reflow on window resize or `F11` fullscreen.
 - Dual viewing modes sharing 6 typography presets (`표준 문서`, `메모장 와이드`, `보고서·학술 명조`, `집중 독서`, `기술 명세·코딩`, `그래파이트 다크` with automatic white-paper print conversion).

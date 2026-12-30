@@ -1,3 +1,7 @@
+[workspace]
+members = [".", "installer"]
+default-members = ["."]
+
 [package]
 name = "graphite"
 version = "1.0.0"

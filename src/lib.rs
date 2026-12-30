@@ -1,7 +1,9 @@
 pub mod error;
 pub mod file_io;
+pub mod i18n;
 pub mod ipc;
 pub mod markdown;
+pub mod settings;
 pub mod state;
 pub mod theme;
 pub mod ui;

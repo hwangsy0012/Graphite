@@ -1,3 +1,4 @@
+use crate::i18n::ResolvedLang;
 use std::fmt;
 use std::path::PathBuf;
 
@@ -30,6 +31,26 @@ impl AppError {
         Self::Io {
             context: context.into(),
             source,
+        }
+    }
+
+    /// Returns a user-friendly localized error message for dialogs or toast notifications.
+    pub fn localized_message(&self, lang: ResolvedLang) -> String {
+        match lang {
+            ResolvedLang::Ko => self.user_message(),
+            ResolvedLang::En => match self {
+                Self::Io { context, source } => format!("{context}: {source}"),
+                Self::InvalidUtf8 { path } => format!(
+                    "Cannot open file because it is not valid UTF-8 text: {}",
+                    path.display()
+                ),
+                Self::FileNotFound { path } => format!("File not found: {}", path.display()),
+                Self::InvalidTab { tab_id } => format!("Tab (ID {tab_id}) could not be found."),
+                Self::AssetForbidden { reason } => format!("Asset access denied: {reason}"),
+                Self::Serialization(err) => format!("Internal serialization error: {err}"),
+                Self::Window(msg) => format!("Window initialization error: {msg}"),
+                Self::WebView(msg) => format!("Viewer engine error: {msg}"),
+            },
         }
     }
 

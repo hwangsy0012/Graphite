@@ -1,3 +1,4 @@
+use crate::i18n::ResolvedLang;
 use serde::{Deserialize, Serialize};
 
 /// Shared typography and color preset applied identically to both Notepad Mode and A4 Layout Mode.
@@ -38,6 +39,43 @@ impl ThemePreset {
     /// Returns the physical printable height in millimeters inside an A4 portrait sheet (297mm).
     pub fn a4_content_height_mm(&self) -> f32 {
         297.0 - self.a4_margin_top_mm - self.a4_margin_bottom_mm
+    }
+
+    /// Returns a copy of this preset with localized display name and description.
+    pub fn localized(&self, lang: ResolvedLang) -> Self {
+        let mut copy = self.clone();
+        if lang == ResolvedLang::En {
+            let (name, desc) = match self.id.as_str() {
+                "standard" => (
+                    "Standard Document (Default)",
+                    "Balanced modern readability with standard A4 print margins",
+                ),
+                "wide-notepad" => (
+                    "Wide Notepad",
+                    "Higher information density with wider canvas and tighter A4 margins",
+                ),
+                "report-serif" => (
+                    "Report Serif",
+                    "Formal serif typography with generous margins for reports and papers",
+                ),
+                "focused-reading" => (
+                    "Focused Reading",
+                    "Larger type and shorter measure tailored for long-form reading",
+                ),
+                "tech-mono" => (
+                    "Tech Mono",
+                    "Crisp monospace structure ideal for specs, RFCs, and code docs",
+                ),
+                "graphite-dark" => (
+                    "Graphite Dark",
+                    "Dark on-screen theme (converts to white paper when printing)",
+                ),
+                _ => return copy,
+            };
+            copy.name = name.into();
+            copy.description = desc.into();
+        }
+        copy
     }
 }
 

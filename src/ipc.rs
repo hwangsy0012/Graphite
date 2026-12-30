@@ -1,3 +1,4 @@
+use crate::settings::AppSettings;
 use crate::state::{UiSnapshot, ViewMode};
 use serde::Deserialize;
 
@@ -26,6 +27,8 @@ pub enum IpcCommand {
     PrintDocument,
     PollExternalChanges,
     OpenExternalUrl { url: String },
+    UpdateSettings { settings: AppSettings },
+    ResetSettings,
 }
 
 /// Validates that an external link uses an allow-listed safe scheme with no control characters.
@@ -84,6 +87,8 @@ mod tests {
             r#"{"type":"print_document"}"#,
             r#"{"type":"poll_external_changes"}"#,
             r#"{"type":"open_external_url","url":"https://github.com/hwangsy0012/Graphite"}"#,
+            r#"{"type":"update_settings","settings":{"language":"en","default_view_mode":"layout_a4"}}"#,
+            r#"{"type":"reset_settings"}"#,
         ];
 
         for raw in cases {

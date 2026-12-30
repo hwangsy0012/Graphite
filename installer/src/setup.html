@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graphite Setup</title>
+  <style>
+    :root {
+      --bg: #12151d;
+      --card: #191e29;
+      --border: #2c3345;
+      --text: #eef2f8;
+      --muted: #8f9bb0;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif;
+      font-size: 13px; overflow: hidden; user-select: none;
+    }
+    body { display: flex; flex-direction: column; }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 22px; background: #161a24; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 42px; height: 42px; display: block; }
+    .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .lang-toggle {
+      display: inline-flex; padding: 2px; border: 1px solid var(--border);
+      border-radius: 7px; background: #10131a;
+    }
+    .lang-btn {
+      border: none; border-radius: 5px; background: transparent;
+      color: var(--muted); font-family: inherit; font-size: 11.5px;
+      padding: 4px 10px; cursor: pointer;
+    }
+    .lang-btn.active { background: #262d3d; color: #ffffff; font-weight: 600; }
+    .body {
+      flex: 1 1 auto; padding: 20px 24px; display: flex; flex-direction: column;
+      gap: 16px; overflow-y: auto;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .label { font-size: 12px; font-weight: 700; color: #fdba74; margin-bottom: 8px; }
+    .path-row { display: flex; gap: 8px; }
+    .path-input {
+      flex: 1 1 auto; height: 34px; padding: 0 10px;
+      border: 1px solid #353e54; border-radius: 6px;
+      background: #10131b; color: #f8fafc; font-family: 'Cascadia Mono', 'Consolas', monospace;
+      font-size: 12px; outline: none;
+    }
+    .btn-ghost {
+      height: 34px; padding: 0 12px; border: 1px solid #3f4a63; border-radius: 6px;
+      background: #232a3a; color: #e2e8f0; font-family: inherit; font-size: 12px;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-ghost:hover { background: #2f384d; }
+    .checks { display: flex; flex-direction: column; gap: 10px; }
+    .check-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: #dbe3ef; cursor: pointer; }
+    .check-row input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    .status-box {
+      padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: #151923; font-size: 12.5px; line-height: 1.5; color: #cbd5e1;
+    }
+    .status-box.ok { border-color: #22c55e; background: rgba(34, 197, 94, 0.1); color: #bbf7d0; }
+    .status-box.err { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); color: #fecaca; }
+    .footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 22px; background: #161a24; border-top: 1px solid var(--border);
+    }
+    .footer-right { display: flex; align-items: center; gap: 8px; }
+    .btn-primary {
+      height: 34px; padding: 0 20px; border: 1px solid var(--accent-hover);
+      border-radius: 7px; background: var(--accent); color: #fff;
+      font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="/graphite.svg" alt="Graphite" />
+      <div>
+        <div id="hdr-title" class="brand-title">Graphite v1.0.0 설치</div>
+        <div id="hdr-sub" class="brand-sub">Windows 11용 모더니즘 Markdown 뷰어 · A4 인쇄 스튜디오</div>
+      </div>
+    </div>
+    <div class="lang-toggle">
+      <button id="btn-lang-ko" class="lang-btn active">한국어</button>
+      <button id="btn-lang-en" class="lang-btn">English</button>
+    </div>
+  </header>
+
+  <main class="body">
+    <div id="install-panel" class="card">
+      <div id="lbl-dir" class="label">설치 경로</div>
+      <div class="path-row">
+        <input id="install-dir" class="path-input" type="text" />
+        <button id="btn-browse" class="btn-ghost">찾아보기...</button>
+      </div>
+    </div>
+
+    <div id="options-panel" class="card">
+      <div id="lbl-opts" class="label">설치 옵션</div>
+      <div class="checks">
+        <label class="check-row"><input id="chk-start" type="checkbox" checked /><span id="lbl-start">시작 메뉴에 바로가기 추가</span></label>
+        <label class="check-row"><input id="chk-desktop" type="checkbox" checked /><span id="lbl-desktop">바탕화면에 바로가기 추가</span></label>
+        <label class="check-row"><input id="chk-assoc" type="checkbox" checked /><span id="lbl-assoc">.md / .markdown 파일 "연결 프로그램"에 Graphite 등록</span></label>
+      </div>
+    </div>
+
+    <div id="uninstall-panel" class="card hidden">
+      <div id="lbl-uninst-title" class="label">Graphite 제거</div>
+      <div id="uninst-desc" style="color:#cbd5e1;line-height:1.55;"></div>
+    </div>
+
+    <div id="status-box" class="status-box"></div>
+  </main>
+
+  <footer class="footer">
+    <label id="launch-wrap" class="check-row hidden">
+      <input id="chk-launch" type="checkbox" checked />
+      <span id="lbl-launch">설치 완료 후 Graphite 실행</span>
+    </label>
+    <span id="footer-spacer"></span>
+    <div class="footer-right">
+      <button id="btn-cancel" class="btn-ghost">취소</button>
+      <button id="btn-action" class="btn-primary">설치</button>
+    </div>
+  </footer>
+
+  <script>
+    const COPY = {
+      ko: {
+        hdrInstall: 'Graphite v1.0.0 설치',
+        hdrUninstall: 'Graphite v1.0.0 제거',
+        hdrSub: 'Windows 11용 모더니즘 Markdown 뷰어 · A4 인쇄 스튜디오',
+        lblDir: '설치 경로',
+        browse: '찾아보기...',
+        lblOpts: '설치 옵션',
+        start: '시작 메뉴에 바로가기 추가',
+        desktop: '바탕화면에 바로가기 추가',
+        assoc: '.md / .markdown 파일 "연결 프로그램"에 Graphite 등록',
+        uninstTitle: 'Graphite 제거',
+        uninstDesc: (d) => `다음 경로의 Graphite 프로그램과 바로가기, 등록 정보를 제거합니다:\n${d}`,
+        readyInstall: '현재 사용자 전용으로 설치됩니다(관리자 권한 불필요). 준비되면 [설치] 버튼을 눌러주세요.',
+        readyUninstall: '제거를 계속하려면 [제거] 버튼을 눌러주세요.',
+        installing: '설치 중입니다. 잠시만 기다려 주세요...',
+        uninstalling: '제거 중입니다. 잠시만 기다려 주세요...',
+        doneInstall: 'Graphite v1.0.0 설치가 완료되었습니다!',
+        doneUninstall: 'Graphite 제거가 완료되었습니다.',
+        launch: '설치 완료 후 Graphite 실행',
+        cancel: '취소',
+        close: '닫기',
+        installBtn: '설치',
+        uninstallBtn: '제거',
+        finishBtn: '완료',
+      },
+      en: {
+        hdrInstall: 'Install Graphite v1.0.0',
+        hdrUninstall: 'Uninstall Graphite v1.0.0',
+        hdrSub: 'Modernist Markdown Viewer & A4 Print Studio for Windows 11',
+        lblDir: 'Install Location',
+        browse: 'Browse...',
+        lblOpts: 'Setup Options',
+        start: 'Create Start Menu shortcut',
+        desktop: 'Create Desktop shortcut',
+        assoc: 'Register Graphite in "Open with" for .md / .markdown files',
+        uninstTitle: 'Remove Graphite',
+        uninstDesc: (d) => `Remove Graphite, its shortcuts, and registration entries from:\n${d}`,
+        readyInstall: 'Installs for the current user only (no admin rights required). Click [Install] to begin.',
+        readyUninstall: 'Click [Uninstall] to remove Graphite from this computer.',
+        installing: 'Installing Graphite. Please wait...',
+        uninstalling: 'Removing Graphite. Please wait...',
+        doneInstall: 'Graphite v1.0.0 has been installed successfully!',
+        doneUninstall: 'Graphite has been uninstalled.',
+        launch: 'Launch Graphite now',
+        cancel: 'Cancel',
+        close: 'Close',
+        installBtn: 'Install',
+        uninstallBtn: 'Uninstall',
+        finishBtn: 'Finish',
+      },
+    };
+
+    let lang = 'ko';
+    let mode = 'install';
+    let finished = false;
+    let statusKind = '';
+    let statusMsg = '';
+
+    const el = (id) => document.getElementById(id);
+    const ipc = (payload) => window.ipc && window.ipc.postMessage(JSON.stringify(payload));
+
+    function render() {
+      const t = COPY[lang];
+      document.documentElement.lang = lang;
+      el('btn-lang-ko').classList.toggle('active', lang === 'ko');
+      el('btn-lang-en').classList.toggle('active', lang === 'en');
+      el('hdr-title').textContent = mode === 'uninstall' ? t.hdrUninstall : t.hdrInstall;
+      el('hdr-sub').textContent = t.hdrSub;
+      el('lbl-dir').textContent = t.lblDir;
+      el('btn-browse').textContent = t.browse;
+      el('lbl-opts').textContent = t.lblOpts;
+      el('lbl-start').textContent = t.start;
+      el('lbl-desktop').textContent = t.desktop;
+      el('lbl-assoc').textContent = t.assoc;
+      el('lbl-uninst-title').textContent = t.uninstTitle;
+      el('uninst-desc').textContent = t.uninstDesc(el('install-dir').value);
+      el('lbl-launch').textContent = t.launch;
+      el('btn-cancel').textContent = finished ? t.close : t.cancel;
+
+      el('install-panel').classList.toggle('hidden', mode === 'uninstall');
+      el('options-panel').classList.toggle('hidden', mode === 'uninstall');
+      el('uninstall-panel').classList.toggle('hidden', mode !== 'uninstall');
+      el('launch-wrap').classList.toggle('hidden', !(finished && mode === 'install'));
+      el('footer-spacer').classList.toggle('hidden', finished && mode === 'install');
+
+      const box = el('status-box');
+      box.className = `status-box ${statusKind}`;
+      box.textContent = statusMsg || (mode === 'uninstall' ? t.readyUninstall : t.readyInstall);
+
+      const act = el('btn-action');
+      act.disabled = false;
+      act.textContent = finished ? t.finishBtn : (mode === 'uninstall' ? t.uninstallBtn : t.installBtn);
+    }
+
+    window.__setupInit = (data) => {
+      lang = data.lang === 'en' ? 'en' : 'ko';
+      mode = data.mode === 'uninstall' ? 'uninstall' : 'install';
+      el('install-dir').value = data.default_dir || '';
+      statusMsg = '';
+      statusKind = '';
+      finished = false;
+      render();
+    };
+
+    window.__setupSetDir = (dir) => {
+      el('install-dir').value = dir;
+      render();
+    };
+
+    window.__setupResult = (res) => {
+      const t = COPY[lang];
+      if (res.ok) {
+        finished = true;
+        statusKind = 'ok';
+        statusMsg = mode === 'uninstall' ? t.doneUninstall : t.doneInstall;
+      } else {
+        statusKind = 'err';
+        statusMsg = res.message || 'Error';
+      }
+      render();
+    };
+
+    el('btn-lang-ko').addEventListener('click', () => { lang = 'ko'; render(); });
+    el('btn-lang-en').addEventListener('click', () => { lang = 'en'; render(); });
+    el('btn-browse').addEventListener('click', () => ipc({ type: 'browse', current: el('install-dir').value }));
+    el('btn-cancel').addEventListener('click', () => ipc({ type: 'close' }));
+    el('btn-action').addEventListener('click', () => {
+      const t = COPY[lang];
+      if (finished) {
+        ipc({ type: 'finish', launch: mode === 'install' && el('chk-launch').checked, dir: el('install-dir').value });
+        return;
+      }
+      el('btn-action').disabled = true;
+      statusKind = '';
+      statusMsg = mode === 'uninstall' ? t.uninstalling : t.installing;
+      el('status-box').className = 'status-box';
+      el('status-box').textContent = statusMsg;
+      if (mode === 'uninstall') {
+        ipc({ type: 'uninstall', dir: el('install-dir').value, lang });
+      } else {
+        ipc({
+          type: 'install',
+          dir: el('install-dir').value,
+          create_start_menu: el('chk-start').checked,
+          create_desktop: el('chk-desktop').checked,
+          register_md_assoc: el('chk-assoc').checked,
+          lang,
+        });
+      }
+    });
+
+    ipc({ type: 'ready' });
+  </script>
+</body>
+</html>

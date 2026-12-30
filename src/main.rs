@@ -2,7 +2,9 @@
 
 use graphite::error::AppError;
 use graphite::file_io::{is_supported_markdown_path, resolve_tab_asset};
+use graphite::i18n::{detect_windows_language, dialog_copy};
 use graphite::ipc::{IpcCommand, is_safe_external_url, push_state_script, push_toast_script};
+use graphite::settings::{load_settings_from, resolve_settings_location, save_settings_to};
 use graphite::state::{AppState, GuardOutcome};
 use graphite::ui;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
@@ -150,6 +152,7 @@ fn confirm_unsaved_dialog(
     title: &str,
     message: &str,
     confirm_label: &str,
+    cancel_label: &str,
 ) -> bool {
     let result = MessageDialog::new()
         .set_parent(window)
@@ -158,7 +161,7 @@ fn confirm_unsaved_dialog(
         .set_description(message)
         .set_buttons(MessageButtons::OkCancelCustom(
             confirm_label.to_string(),
-            "취소".to_string(),
+            cancel_label.to_string(),
         ))
         .show();
     matches!(result, MessageDialogResult::Ok | MessageDialogResult::Yes)
@@ -177,11 +180,12 @@ fn push_toast(webview: &WebView, level: &str, message: &str) {
 }
 
 fn open_paths(paths: Vec<PathBuf>, state: &mut AppState, webview: &WebView, window: &Window) {
+    let lang = state.resolved_lang();
     let mut opened = 0usize;
     for path in paths {
         match state.open_file(&path) {
             Ok(_) => opened += 1,
-            Err(err) => push_toast(webview, "error", &err.user_message()),
+            Err(err) => push_toast(webview, "error", &err.localized_message(lang)),
         }
     }
     if opened > 0 {
@@ -193,6 +197,8 @@ fn handle_save_active_tab(state: &mut AppState, webview: &WebView, window: &Wind
     let Some(active) = state.active_tab() else {
         return;
     };
+    let lang = state.resolved_lang();
+    let copy = dialog_copy(lang);
     let tab_id = active.id;
     let existing_path = active.file_path.clone();
     let default_name = active.title.clone();
@@ -202,10 +208,10 @@ fn handle_save_active_tab(state: &mut AppState, webview: &WebView, window: &Wind
     } else {
         FileDialog::new()
             .set_parent(window)
-            .set_title("Markdown 파일 저장")
+            .set_title(copy.save_title)
             .set_file_name(&default_name)
-            .add_filter("Markdown", &["md", "markdown"])
-            .add_filter("모든 파일", &["*"])
+            .add_filter(copy.filter_md, &["md", "markdown"])
+            .add_filter(copy.filter_all, &["*"])
             .save_file()
     };
 
@@ -216,23 +222,29 @@ fn handle_save_active_tab(state: &mut AppState, webview: &WebView, window: &Wind
     match state.save_tab(tab_id, Some(save_path)) {
         Ok(()) => {
             push_state(webview, window, state);
-            push_toast(
-                webview,
-                "success",
-                "파일을 저장하고 읽기 전용 모드로 전환했습니다.",
-            );
+            push_toast(webview, "success", copy.toast_saved);
         }
         Err(err) => {
-            push_toast(webview, "error", &err.user_message());
+            push_toast(webview, "error", &err.localized_message(lang));
         }
     }
 }
 
+fn persist_settings_best_effort(state: &AppState) {
+    let _ = save_settings_to(&state.settings_path, &state.settings);
+}
+
 fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window: &Window) {
+    let lang = state.resolved_lang();
+    let copy = dialog_copy(lang);
     let cmd: IpcCommand = match serde_json::from_str(raw) {
         Ok(c) => c,
         Err(err) => {
-            push_toast(webview, "error", &format!("내부 명령 오류: {err}"));
+            push_toast(
+                webview,
+                "error",
+                &format!("{}: {err}", copy.toast_internal_cmd_prefix),
+            );
             return;
         }
     };
@@ -244,9 +256,9 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
         IpcCommand::OpenFilesDialog => {
             if let Some(files) = FileDialog::new()
                 .set_parent(window)
-                .set_title("Markdown 파일 열기")
-                .add_filter("Markdown", &["md", "markdown", "mdown", "mkd", "txt"])
-                .add_filter("모든 파일", &["*"])
+                .set_title(copy.open_title)
+                .add_filter(copy.filter_md, &["md", "markdown", "mdown", "mkd", "txt"])
+                .add_filter(copy.filter_all, &["*"])
                 .pick_files()
             {
                 open_paths(files, state, webview, window);
@@ -262,18 +274,18 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
             }
         }
         IpcCommand::CloseTab { id } => {
-            if state.close_tab(id, false) == GuardOutcome::NeedsConfirmation {
+            let force_immediately = !state.settings.confirm_unsaved_discard;
+            if state.close_tab(id, force_immediately) == GuardOutcome::NeedsConfirmation {
                 let name = state
                     .tab_by_id(id)
                     .map(|t| t.title.clone())
-                    .unwrap_or_else(|| "문서".into());
+                    .unwrap_or_else(|| "document".into());
                 let confirmed = confirm_unsaved_dialog(
                     window,
-                    "저장하지 않은 변경 사항",
-                    &format!(
-                        "'{name}'에 저장하지 않은 변경 사항이 있습니다.\n저장하지 않고 탭을 닫으시겠습니까?\n(원본 파일은 변경되지 않습니다.)"
-                    ),
-                    "저장하지 않고 닫기",
+                    copy.unsaved_title,
+                    &copy.close_tab_msg(lang, &name),
+                    copy.close_tab_btn,
+                    copy.cancel_btn,
                 );
                 if confirmed {
                     state.close_tab(id, true);
@@ -285,10 +297,12 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
         }
         IpcCommand::SetViewMode { mode } => {
             state.set_view_mode(mode);
+            persist_settings_best_effort(state);
             push_state(webview, window, state);
         }
         IpcCommand::SetTheme { theme_id } => {
             state.set_theme(&theme_id);
+            persist_settings_best_effort(state);
             push_state(webview, window, state);
         }
         IpcCommand::ZoomStep { delta } => {
@@ -321,45 +335,50 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
             let Some(id) = state.active_tab_id else {
                 return;
             };
-            if state.exit_edit_without_save(id, false) == GuardOutcome::NeedsConfirmation {
+            let force_immediately = !state.settings.confirm_unsaved_discard;
+            if state.exit_edit_without_save(id, force_immediately)
+                == GuardOutcome::NeedsConfirmation
+            {
                 let confirmed = confirm_unsaved_dialog(
                     window,
-                    "저장하지 않은 변경 사항",
-                    "저장하지 않은 변경 사항이 있습니다.\n변경 사항을 버리고 읽기 전용 모드로 돌아가시겠습니까?\n(디스크 원본 파일은 변경되지 않습니다.)",
-                    "버리고 돌아가기",
+                    copy.unsaved_title,
+                    copy.discard_edit_msg,
+                    copy.discard_edit_btn,
+                    copy.cancel_btn,
                 );
                 if confirmed {
                     state.exit_edit_without_save(id, true);
                     push_state(webview, window, state);
-                    push_toast(
-                        webview,
-                        "info",
-                        "변경 사항을 저장하지 않고 읽기 전용으로 돌아왔습니다.",
-                    );
+                    push_toast(webview, "info", copy.toast_discarded);
                 }
             } else {
                 push_state(webview, window, state);
+                if force_immediately {
+                    push_toast(webview, "info", copy.toast_discarded);
+                }
             }
         }
         IpcCommand::ReloadTab => {
             let Some(id) = state.active_tab_id else {
                 return;
             };
-            match state.reload_tab(id, false) {
+            let force_immediately = !state.settings.confirm_unsaved_discard;
+            match state.reload_tab(id, force_immediately) {
                 Ok(GuardOutcome::NeedsConfirmation) => {
                     let confirmed = confirm_unsaved_dialog(
                         window,
-                        "외부 파일 다시 불러오기",
-                        "편집 중인 미저장 변경 사항이 있습니다.\n변경 사항을 버리고 디스크의 최신 파일로 새로고침하시겠습니까?",
-                        "버리고 새로고침",
+                        copy.reload_title,
+                        copy.reload_msg,
+                        copy.reload_btn,
+                        copy.cancel_btn,
                     );
                     if confirmed {
                         match state.reload_tab(id, true) {
                             Ok(_) => {
                                 push_state(webview, window, state);
-                                push_toast(webview, "info", "파일을 다시 불러왔습니다.");
+                                push_toast(webview, "info", copy.toast_reloaded);
                             }
-                            Err(err) => push_toast(webview, "error", &err.user_message()),
+                            Err(err) => push_toast(webview, "error", &err.localized_message(lang)),
                         }
                     }
                 }
@@ -370,10 +389,10 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
                         .and_then(|t| t.file_path.as_ref())
                         .is_some()
                     {
-                        push_toast(webview, "info", "파일을 최신 상태로 새로고침했습니다.");
+                        push_toast(webview, "info", copy.toast_reloaded);
                     }
                 }
-                Err(err) => push_toast(webview, "error", &err.user_message()),
+                Err(err) => push_toast(webview, "error", &err.localized_message(lang)),
             }
         }
         IpcCommand::ToggleToc => {
@@ -397,12 +416,12 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
                 push_toast(
                     webview,
                     "error",
-                    &format!("인쇄 대화상자를 열 수 없습니다: {err}"),
+                    &format!("{}: {err}", copy.toast_print_error_prefix),
                 );
             }
         }
         IpcCommand::PollExternalChanges => {
-            if state.check_external_changes() {
+            if state.settings.watch_external_changes && state.check_external_changes() {
                 push_state(webview, window, state);
             }
         }
@@ -410,8 +429,30 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
             if is_safe_external_url(&url) {
                 let _ = std::process::Command::new("explorer.exe").arg(&url).spawn();
             } else {
-                push_toast(webview, "error", "허용되지 않은 외부 링크 형식입니다.");
+                push_toast(webview, "error", copy.toast_invalid_url);
             }
+        }
+        IpcCommand::UpdateSettings { settings } => {
+            state.apply_settings(settings);
+            let new_lang = state.resolved_lang();
+            let new_copy = dialog_copy(new_lang);
+            if let Err(err) = save_settings_to(&state.settings_path, &state.settings) {
+                push_toast(webview, "error", &err.localized_message(new_lang));
+            } else {
+                push_toast(webview, "info", new_copy.toast_settings_saved);
+            }
+            push_state(webview, window, state);
+        }
+        IpcCommand::ResetSettings => {
+            state.reset_settings();
+            let new_lang = state.resolved_lang();
+            let new_copy = dialog_copy(new_lang);
+            if let Err(err) = save_settings_to(&state.settings_path, &state.settings) {
+                push_toast(webview, "error", &err.localized_message(new_lang));
+            } else {
+                push_toast(webview, "info", new_copy.toast_settings_reset);
+            }
+            push_state(webview, window, state);
         }
     }
 }
@@ -424,8 +465,13 @@ fn collect_cli_files() -> Vec<PathBuf> {
         .collect()
 }
 
-fn run() -> Result<(), AppError> {
-    let mut state = AppState::new_with_welcome();
+fn run() -> Result<(), (AppError, graphite::i18n::ResolvedLang)> {
+    let system_lang = detect_windows_language();
+    let (settings_path, is_portable) = resolve_settings_location();
+    let settings = load_settings_from(&settings_path);
+    let mut state = AppState::from_settings(settings, settings_path, is_portable, system_lang);
+    let initial_lang = state.resolved_lang();
+
     for path in collect_cli_files() {
         let _ = state.open_file(&path);
     }
@@ -440,7 +486,7 @@ fn run() -> Result<(), AppError> {
         .with_min_inner_size(LogicalSize::new(760.0, 500.0))
         .with_window_icon(load_window_icon())
         .build(&event_loop)
-        .map_err(|e| AppError::Window(e.to_string()))?;
+        .map_err(|e| (AppError::Window(e.to_string()), initial_lang))?;
 
     let mut web_context = WebContext::new(webview_data_dir());
     let protocol_dirs = Arc::clone(&state.tab_base_dirs);
@@ -471,7 +517,7 @@ fn run() -> Result<(), AppError> {
             _ => false,
         })
         .build(&window)
-        .map_err(|e| AppError::WebView(e.to_string()))?;
+        .map_err(|e| (AppError::WebView(e.to_string()), initial_lang))?;
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -487,15 +533,16 @@ fn run() -> Result<(), AppError> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
-                if state.has_any_dirty_tabs() {
+                if state.has_any_dirty_tabs() && state.settings.confirm_unsaved_discard {
+                    let lang = state.resolved_lang();
+                    let copy = dialog_copy(lang);
                     let names = state.dirty_tab_titles().join(", ");
                     let confirmed = confirm_unsaved_dialog(
                         &window,
-                        "저장하지 않은 변경 사항",
-                        &format!(
-                            "저장하지 않은 문서가 있습니다: {names}\n\n저장하지 않고 Graphite를 종료하시겠습니까?\n(디스크 원본 파일에는 변경 사항이 반영되지 않습니다.)"
-                        ),
-                        "저장하지 않고 종료",
+                        copy.unsaved_title,
+                        &copy.close_window_msg(lang, &names),
+                        copy.close_window_btn,
+                        copy.cancel_btn,
                     );
                     if confirmed {
                         *control_flow = ControlFlow::Exit;
@@ -510,11 +557,12 @@ fn run() -> Result<(), AppError> {
 }
 
 fn main() {
-    if let Err(err) = run() {
+    if let Err((err, lang)) = run() {
+        let copy = dialog_copy(lang);
         MessageDialog::new()
             .set_level(MessageLevel::Error)
-            .set_title("Graphite 오류")
-            .set_description(err.user_message())
+            .set_title(copy.error_title)
+            .set_description(err.localized_message(lang))
             .set_buttons(MessageButtons::Ok)
             .show();
         std::process::exit(1);

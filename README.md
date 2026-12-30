@@ -5,75 +5,122 @@
 <h1 align="center">Graphite <small>v1.0.0</small></h1>
 
 <p align="center">
-  <strong>Modernist Markdown Viewer &amp; A4 Print Studio for Windows 11</strong><br />
-  Built with Rust, <code>tao</code>, <code>wry</code> (WebView2), and <code>pulldown-cmark</code>.<br />
-  <a href="https://github.com/hwangsy0012/Graphite">GitHub Repository</a> · <a href="CHANGELOG.md">Changelog</a>
+  <strong>Windows 11용 Rust 모더니즘 Markdown 뷰어 · A4 인쇄 스튜디오</strong><br />
+  <strong>Modernist Markdown Viewer &amp; A4 Print Studio for Windows 11 (Rust)</strong><br />
+  <a href="#한국어">한국어</a> · <a href="#english">English</a> · <a href="https://github.com/hwangsy0012/Graphite/releases/tag/v1.0.0">Releases</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
 
-## Key Features
+## 한국어
 
-- **Multi-Tab Windows 11 Interface**: Open multiple `.md` / `.markdown` files via dialog, drag-and-drop, or CLI arguments (`graphite.exe path/to/file.md`), with duplicate-path prevention, `Ctrl+Tab` cycling, and instant reflow on resize or `F11` fullscreen.
-- **Dual Viewing Modes**:
-  - **Notepad Mode (`메모장 모드`)**: Continuous rendered Markdown flow that dynamically wraps inside a fixed reading measure so zooming strictly decreases characters per line.
-  - **A4 Print Layout Mode (`레이아웃 모드`)**: Exact **210mm × 297mm** A4 sheet pagination with orphan-heading protection, `thead`-cloning table splits, code-block line splits, explicit `<!-- pagebreak -->` breaks, local relative image rendering (`graphite://localhost/asset/...`), and 1:1 native Windows A4 printing.
-- **6 Shared Typography Themes**: Both modes share the exact same font family, font size, paragraph width, sentence max-width, line-height, and letter-spacing tokens (`표준 문서`, `메모장 와이드`, `보고서·학술 명조`, `집중 독서`, `기술 명세·코딩`, `그래파이트 다크` with automatic white-paper ink-saving print conversion).
-- **Read-Only First & Explicit Save Safety**:
-  - Always opens files in **Read-Only** mode (`[편집 모드]` button only).
-  - Entering Edit mode reveals physically separated **`[저장]`** and **`[편집]`** buttons. Either button returns to Read-Only mode.
-  - **No auto-save**: Closing without clicking `[저장]` never modifies the original file on disk. Unsaved-change confirmation guards protect against accidental misclick loss.
-- **Mode-Aware Dual-Shortcut Zoom (`40% – 300%`)**:
-  - Supports both **`Ctrl + Shift + (+, -, 0, Wheel)`** and **`Ctrl + (+, -, 0, Wheel)`**.
-  - **Notepad Mode**: Scales font size while holding column width fixed so characters per line decrease as you zoom in.
-  - **A4 Layout Mode**: Scales the physical A4 paper sheets while keeping line breaks and pagination fixed.
-- **Long-Document Reading Utilities**:
-  - **`Ctrl + F`**: Floating document search with highlight & match counter (`n / total`).
-  - **`Ctrl + Shift + O`**: Collapsible heading outline (`TOC`) drawer with instant section jump.
-  - **`F5`**: Reload from disk preserving scroll ratio, plus non-intrusive external file modification banner.
+**Graphite**는 Rust(`tao`, `wry`/WebView2, `pulldown-cmark`, `ammonia`, `rfd`)로 제작된 가볍고 정밀한 Windows 11 전용 Markdown(`.md`, `.markdown`) 뷰어 및 A4 인쇄 스튜디오입니다.
 
-## Keyboard Shortcuts
+### 다운로드 (`v1.0.0`)
 
-| Shortcut | Action |
+| 구분 | 파일명 | 설명 |
+| :--- | :--- | :--- |
+| **설치 버전 (Setup)** | [Graphite_Setup_v1.0.0.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.0/Graphite_Setup_v1.0.0.exe) | 시작 메뉴·바탕화면 바로가기, `.md` 연결 프로그램 등록, 제거 프로그램 포함 (관리자 권한 불필요) |
+| **포터블 버전 (Portable)** | [Graphite_v1.0.0.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.0/Graphite_v1.0.0.exe) | 설치 없이 즉시 실행 가능한 단일 파일 (설정은 실행 파일 옆 `graphite.settings.json`에 저장) |
+
+### 주요 기능
+
+- **다중 탭 Windows 11 인터페이스**: 파일 열기 대화상자, 드래그 앤 드롭, CLI 인자 실행, 중복 탭 방지, `Ctrl+Tab` 순환, 창 리사이즈 및 `F11` 전체화면 실시간 재정렬
+- **듀얼 열람 모드**:
+  - **메모장 모드**: 페이지 경계 없이 연속 출력되며, 확대 시 고정된 문장 너비 안에서 글꼴이 커지고 **한 줄당 글자 수가 줄어듭니다**.
+  - **레이아웃 모드 (A4)**: `210mm × 297mm` 물리 A4 용지 시트 단위로 자동 분할(제목 고립 방지, 표 `thead` 복제 분할, 코드 블록 분할, `<!-- pagebreak -->`, 로컬 상대경로 이미지 지원)하며, 확대 시 **종이 시트 자체가 커집니다**.
+- **6종 공유 타이포그래피 테마**: 메모장 모드와 레이아웃 모드가 동일한 글꼴, 크기, 문단 너비, 문장 너비, 줄간격을 공유하며, *그래파이트 다크* 테마는 인쇄 시 자동으로 백색 용지로 전환됩니다.
+- **읽기 전용 우선 & 안전한 편집**: 항상 읽기 전용으로 열리며 **`[편집 모드]`** 클릭 시 **`[저장]`** 과 **`[편집]`** 버튼이 나타납니다. 자동 저장은 절대 수행하지 않으며, 미저장 확인 가드로 오클릭 및 종료 시 원본 파일을 100% 보존합니다.
+- **옵션 메뉴 (`Ctrl + ,`) & 언어 설정**:
+  - **언어**: 기본값 **Windows 언어 자동 감지** (`GetUserDefaultUILanguage`), **한국어**, **English** 실시간 전환 지원
+  - **설정 항목**: 기본 열람 모드, 기본 테마, 기본 배율(`40%~300%`), 시작 시 목차 열기, `Shift` 없는 `Ctrl+±/휠` 허용, A4 페이지 번호 표시, 다크 테마 백색 인쇄 변환, 메모장 `pagebreak` 구분선 표시, 미저장 확인 가드, 외부 변경 자동 감지, 탭 들여쓰기 크기(2/4), 편집기 자동 줄바꿈
+- **장문 열람 유틸리티**: `Ctrl+F` 문서 내 검색, `Ctrl+Shift+O` 접이식 목차(`TOC`), `F5` 외부 변경 새로고침
+
+### 주요 단축키
+
+| 단축키 | 동작 |
 | :--- | :--- |
-| `Ctrl + O` | Open `.md` file(s) |
-| `Ctrl + N` | New untitled tab |
-| `Ctrl + W` | Close active tab (with unsaved guard) |
-| `Ctrl + Tab` / `Ctrl + Shift + Tab` | Cycle open tabs |
-| `Ctrl + Shift + (+ / - / 0 / Wheel)` | Mode-aware zoom (`40%–300%`, reset `100%`) |
-| `Ctrl + (+ / - / 0 / Wheel)` | Same mode-aware zoom (Windows standard) |
-| `Ctrl + F` | Floating document search (`Enter` / `Shift+Enter` / `Esc`) |
-| `Ctrl + Shift + O` | Toggle collapsible heading outline (`TOC`) |
-| `Ctrl + S` | Explicit save (while in Edit Mode, returns to Read-Only) |
-| `Ctrl + P` | Native Windows 11 A4 Print |
-| `F5` / `Ctrl + R` | Reload active file from disk (keeps scroll ratio) |
-| `F11` | Toggle fullscreen |
+| `Ctrl + ,` | 옵션 메뉴 열기 / 닫기 |
+| `Ctrl + O` / `Ctrl + N` / `Ctrl + W` | 파일 열기 / 새 탭 / 탭 닫기 |
+| `Ctrl + Tab` / `Ctrl + Shift + Tab` | 열린 탭 전환 |
+| `Ctrl + Shift + (+ / - / 0 / 마우스 휠)` | 모드별 배율 조절 (`40%–300%`, `100%` 초기화) |
+| `Ctrl + (+ / - / 0 / 마우스 휠)` | 동일 배율 조절 (옵션에서 끄기 가능) |
+| `Ctrl + F` | 문서 내 검색 (`Enter` / `Shift+Enter` / `Esc`) |
+| `Ctrl + Shift + O` | 목차(Outline) 패널 토글 |
+| `Ctrl + S` | 명시적 저장 (편집 모드에서 읽기 전용 복귀) |
+| `Ctrl + P` | Windows 11 A4 인쇄 |
+| `F5` / `F11` | 파일 새로고침 / 전체화면 전환 |
 
-## Project-Local Isolated Rust Environment
-
-Graphite keeps its Cargo home, Rustup home, and build target directory strictly inside `.rust-env/`:
+### 로컬 격리 Rust 가상환경(`.rust-env`) 빌드 및 패키징
 
 ```powershell
-# Initialize (first time on a new machine)
+# 가상환경 초기화 (최초 1회)
 .\.rust-env\Scripts\setup-rust-env.ps1
 
-# Format, lint, test, and build release binary
+# 검사 · 테스트 · 포터블/설치판 패키징 및 E2E 설치 검증
 .\cargo-local.ps1 fmt --check
 .\cargo-local.ps1 clippy --all-targets -- -D warnings
 .\cargo-local.ps1 test
-.\cargo-local.ps1 build --release
+.\tools\build_release_artifacts.ps1
 ```
 
-The release executable is written to `.rust-env\target\x86_64-pc-windows-msvc\release\graphite.exe`.
+---
 
-## Verification
+## English
 
-- **Rust Unit & Integration Tests**: `.\cargo-local.ps1 test` (31 tests across `error`, `theme`, `markdown`, `file_io`, `state`, `ipc`, and `tests/integration_tests.rs`).
-- **Headless Edge Visual, DOM Geometry & A4 PDF Audit**: `python tools\verify_ui.py` renders `samples/01_graphite_guide.md` and `samples/02_pagination_stress.md` in Microsoft Edge headless mode to verify Notepad zoom reflow, A4 sheet scaling/pagination, dark-to-white A4 PDF printing, Edit Mode toolbar invariants, TOC outline, and `Ctrl+F` search.
+**Graphite** is a lightweight, modernist Markdown (`.md`, `.markdown`) viewer and A4 print studio for Windows 11, built with Rust (`tao`, `wry`/WebView2, `pulldown-cmark`, `ammonia`, and `rfd`).
 
-## Documentation & Samples
+### Downloads (`v1.0.0`)
+
+| Edition | File | Description |
+| :--- | :--- | :--- |
+| **Windows Installer (Setup)** | [Graphite_Setup_v1.0.0.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.0/Graphite_Setup_v1.0.0.exe) | Per-user installer with Start Menu & Desktop shortcuts, `.md` "Open with" registration, and uninstaller (no admin required) |
+| **Portable Edition** | [Graphite_v1.0.0.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.0/Graphite_v1.0.0.exe) | Zero-install single executable; stores settings beside the exe in `graphite.settings.json` |
+
+### Key Features
+
+- **Multi-Tab Windows 11 Interface**: Open files via dialog, drag-and-drop, or CLI arguments, with duplicate prevention, `Ctrl+Tab` cycling, and instant reflow on window resize or `F11` fullscreen.
+- **Dual Viewing Modes**:
+  - **Notepad Mode**: Continuous rendered Markdown flow inside a fixed reading measure so zooming increases font size and strictly decreases characters per line.
+  - **A4 Layout Mode**: Exact **210mm × 297mm** A4 pagination with orphan-heading protection, `thead`-cloning table splits, code-block line splits, explicit `<!-- pagebreak -->` directives, and local relative image rendering. Zooming scales the physical paper sheets with invariant line & page breaks.
+- **6 Shared Typography Themes**: Both modes share identical font family, size, paragraph width, sentence measure, line height, and letter spacing. *Graphite Dark* automatically converts to crisp white paper when printing (configurable in Options).
+- **Read-Only First & Explicit Save Safety**: Files always open Read-Only. Click **`[Edit Mode]`** to reveal physically separated **`[Save]`** and **`[Edit]`** buttons. Auto-save is permanently disabled, and confirmation guards protect unsaved edits while keeping original files intact byte-for-byte on unsaved close.
+- **Options Menu (`Ctrl + ,`) & Auto-Detected Language**:
+  - **Language**: Defaults to **Windows display language** (`GetUserDefaultUILanguage`), with live switching between **Korean** and **English**.
+  - **Preferences**: Default view mode, default theme, default zoom (`40%–300%`), open outline on startup, allow `Ctrl` zoom without `Shift`, show A4 page numbers, force white paper on print, show Notepad pagebreak dividers, confirm before discarding unsaved edits, external file modification watcher, editor tab size (2/4 spaces), and editor word wrap.
+- **Long-Document Utilities**: `Ctrl+F` floating document search, `Ctrl+Shift+O` collapsible outline (`TOC`), and `F5` reload with external modification detection banner.
+
+### Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + ,` | Toggle Options menu |
+| `Ctrl + O` / `Ctrl + N` / `Ctrl + W` | Open file(s) / New tab / Close tab |
+| `Ctrl + Tab` / `Ctrl + Shift + Tab` | Cycle open tabs |
+| `Ctrl + Shift + (+ / - / 0 / Wheel)` | Mode-aware zoom (`40%–300%`, reset `100%`) |
+| `Ctrl + (+ / - / 0 / Wheel)` | Same mode-aware zoom (toggleable in Options) |
+| `Ctrl + F` | Find in document (`Enter` / `Shift+Enter` / `Esc`) |
+| `Ctrl + Shift + O` | Toggle collapsible outline (`TOC`) |
+| `Ctrl + S` | Explicit save (returns to Read-Only) |
+| `Ctrl + P` | Native Windows 11 A4 Print |
+| `F5` / `F11` | Reload from disk / Toggle fullscreen |
+
+### Build & Packaging (Isolated `.rust-env`)
+
+```powershell
+# Initialize project-local Rust environment (first time)
+.\.rust-env\Scripts\setup-rust-env.ps1
+
+# Check, test, and build both Portable & Setup artifacts with E2E verification
+.\cargo-local.ps1 fmt --check
+.\cargo-local.ps1 clippy --all-targets -- -D warnings
+.\cargo-local.ps1 test
+.\tools\build_release_artifacts.ps1
+```
+
+### Documentation & Samples
 
 - [CHANGELOG.md](CHANGELOG.md) — Version history (`v0.1.0` → `v1.0.0`)
 - [WORK_GUIDELINES.md](WORK_GUIDELINES.md) — Architecture invariants & engineering rules
 - [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — Detailed technical design
-- [samples/](samples/) — Guide, pagination stress test, security/XSS test, and local SVG diagram
+- [samples/](samples/) — Guide, pagination stress test, XSS security test, and local SVG diagram

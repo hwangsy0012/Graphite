@@ -1,7 +1,8 @@
 /* ==========================================================================
-   Graphite — Embedded UI Controller
-   Handles: IPC, Shared Themes, Intelligent A4 Pagination, Dual-Shortcut Zoom,
-            Ctrl+F Search, Collapsible TOC, F5 Polling, Edit Draft Sync, Print
+   Graphite — Embedded UI Controller (v1.0.0)
+   Handles: IPC, Live KO/EN i18n, Options Modal, Shared Themes,
+            Intelligent A4 Pagination, Dual-Shortcut Zoom, Ctrl+F Search,
+            Collapsible TOC, F5 Polling, Edit Draft Sync, Print
    ========================================================================== */
 (function () {
   'use strict';
@@ -9,6 +10,205 @@
   const ZOOM_MIN = 40;
   const ZOOM_MAX = 300;
   const ZOOM_STEP = 10;
+
+  const I18N = {
+    ko: {
+      tabOpen: '+ 열기',
+      tabNew: '새 탭',
+      tabOpenTitle: '파일 열기 (Ctrl+O)',
+      tabNewTitle: '새 문서 탭 (Ctrl+N)',
+      tabCloseTitle: '탭 닫기',
+      tabDirtyTitle: '저장되지 않은 변경 사항 있음',
+      tabExtTitle: '외부에서 수정됨 (F5 새로고침)',
+      toc: '목차',
+      tocTitle: '목차 토글 (Ctrl+Shift+O)',
+      tocHeader: '목차 (OUTLINE)',
+      tocCloseTitle: '목차 닫기',
+      tocEmpty: '이 문서에 제목 헤더(# ~ ####)가 없습니다.',
+      open: '열기',
+      openTitle: 'Markdown 파일 열기 (Ctrl+O)',
+      reload: '새로고침',
+      reloadTitle: '파일 새로고침 (F5)',
+      print: '인쇄 (A4)',
+      printTitle: 'A4 프린터 인쇄 (Ctrl+P)',
+      modeNotepad: '메모장 모드',
+      modeNotepadTitle: '메모장 모드 (연속 리플로우)',
+      modeLayout: '레이아웃 모드 (A4)',
+      modeLayoutTitle: '레이아웃 모드 (A4 210×297mm)',
+      theme: '테마',
+      themeTitle: '메모장·레이아웃 공유 테마',
+      zoomTitle: 'Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)',
+      zoomResetTitle: '100%로 초기화 (Ctrl+Shift+0)',
+      search: '검색',
+      searchTitle: '문서 내 검색 (Ctrl+F)',
+      searchPlaceholder: '문서 내 검색...',
+      searchPrevTitle: '이전 결과 (Shift+Enter)',
+      searchNextTitle: '다음 결과 (Enter)',
+      searchCloseTitle: '검색 닫기 (Esc)',
+      enterEdit: '편집 모드',
+      enterEditTitle: '편집 모드로 전환',
+      save: '저장',
+      saveTitle: '변경 사항을 디스크에 저장하고 읽기 전용으로 복귀 (Ctrl+S)',
+      exitEdit: '편집',
+      exitEditTitle: '저장하지 않고 읽기 전용으로 복귀',
+      options: '옵션',
+      optionsTitle: '옵션 (Ctrl+,)',
+      fullscreen: '전체화면',
+      exitFullscreen: '창 화면',
+      fullscreenTitle: '전체화면 전환 (F11)',
+      bannerText: '외부 프로그램에서 이 파일이 수정되었습니다.',
+      bannerReload: '지금 새로고침 (F5)',
+      bannerDismissTitle: '알림 닫기',
+      editorBadge: '편집 모드 · 자동 저장 안 됨',
+      editorPlaceholder: 'Markdown 내용을 입력하세요. [저장] 버튼을 눌러야 파일에 반영됩니다.',
+      editorStats: (lines, chars) => `${lines.toLocaleString()}줄 · ${chars.toLocaleString()}자`,
+      statusReadOnly: '읽기 전용',
+      statusEditing: '편집 중',
+      statusEditingDirty: '편집 중 · 미저장',
+      statusBuiltinSuffix: ' (내장/새 문서)',
+      statusA4: (n) => `A4 레이아웃 · ${n} 페이지`,
+      statusNotepad: '메모장 모드',
+      statusHint: 'Ctrl+Shift+휠/± 배율 · Ctrl+F 검색 · F5 새로고침 · Ctrl+, 옵션',
+      toastPrintUnsaved: '편집 중인 변경 사항은 저장 후 인쇄에 반영됩니다. 저장된 원본을 인쇄합니다.',
+      // Options modal
+      optTitle: '옵션',
+      optSecLang: '언어 (Language)',
+      optLangDesc: '기본값은 Windows 언어 설정을 따르며, 한국어와 영어를 지원합니다.',
+      optLangSystem: 'Windows 기본 설정',
+      optLangSystemSub: (sys) => `감지됨: ${sys === 'ko' ? '한국어' : 'English'}`,
+      optSecAppearance: '화면 및 열람',
+      optLblDefaultMode: '기본 열람 모드',
+      optSubDefaultMode: '시작 시 적용할 기본 문서 표시 방식',
+      optLblTheme: '기본 표시 테마',
+      optSubTheme: '메모장 모드와 A4 레이아웃 모드에 동일하게 적용',
+      optLblZoom: '기본 배율',
+      optSubZoom: '새 문서 열기 시 적용할 기본 배율 (40% ~ 300%)',
+      optLblTocStartup: '시작 시 목차(Outline) 패널 자동 열기',
+      optSubTocStartup: '프로그램을 열 때 왼쪽 목차 드로어를 펼쳐 둡니다',
+      optLblCtrlZoom: 'Shift 없이 Ctrl + (±, 휠) 배율 조절 허용',
+      optSubCtrlZoom: '끄면 Ctrl + Shift + (±, 휠) 단축키만 동작합니다',
+      optSecPrint: 'A4 레이아웃 및 인쇄',
+      optLblPageNumbers: 'A4 페이지 번호 표시',
+      optSubPageNumbers: '각 A4 용지 하단에 1 / N 페이지 번호를 표시합니다',
+      optLblPrintWhite: '다크 테마 인쇄 시 자동 백색 용지 변환',
+      optSubPrintWhite: '잉크 절약을 위해 인쇄 시 흰 배경과 검은 글씨로 전환합니다',
+      optLblNotepadPb: '메모장 모드에서 페이지 나눔 구분선 표시',
+      optSubNotepadPb: '<!-- pagebreak --> 위치를 점선으로 안내합니다',
+      optSecEditor: '편집 및 파일 안전',
+      optLblConfirmDiscard: '미저장 변경 사항 파기·종료 시 확인 창 표시',
+      optSubConfirmDiscard: '디스크 자동 저장은 항상 비활성화되어 있습니다',
+      optLblWatchExt: '외부 파일 변경 자동 감지 알림',
+      optSubWatchExt: '다른 프로그램이 파일을 수정하면 새로고침 배너를 표시합니다',
+      optLblTabSize: '편집기 탭 들여쓰기',
+      optSubTabSize: '편집 모드에서 Tab 키 입력 시 삽입할 공백 수',
+      optTab2: '2 스페이스',
+      optTab4: '4 스페이스',
+      optLblWordWrap: '편집기 자동 줄바꿈',
+      optSubWordWrap: '긴 Markdown 줄을 창 너비에 맞춰 자동으로 감쌉니다',
+      optPortable: '포터블 모드',
+      optInstalled: '설치 모드',
+      optReset: '기본값 복원',
+      optDone: '닫기',
+    },
+    en: {
+      tabOpen: '+ Open',
+      tabNew: 'New Tab',
+      tabOpenTitle: 'Open file (Ctrl+O)',
+      tabNewTitle: 'New document tab (Ctrl+N)',
+      tabCloseTitle: 'Close tab',
+      tabDirtyTitle: 'Unsaved changes',
+      tabExtTitle: 'Modified externally (F5 to reload)',
+      toc: 'TOC',
+      tocTitle: 'Toggle outline (Ctrl+Shift+O)',
+      tocHeader: 'OUTLINE',
+      tocCloseTitle: 'Close outline',
+      tocEmpty: 'This document has no heading elements (# – ####).',
+      open: 'Open',
+      openTitle: 'Open Markdown file(s) (Ctrl+O)',
+      reload: 'Reload',
+      reloadTitle: 'Reload from disk (F5)',
+      print: 'Print (A4)',
+      printTitle: 'Print A4 document (Ctrl+P)',
+      modeNotepad: 'Notepad Mode',
+      modeNotepadTitle: 'Notepad Mode (continuous reflow)',
+      modeLayout: 'A4 Layout',
+      modeLayoutTitle: 'A4 Print Layout Mode (210×297mm)',
+      theme: 'Theme',
+      themeTitle: 'Shared theme for Notepad and A4 Layout',
+      zoomTitle: 'Ctrl+Shift+(+/-, Wheel) or Ctrl+(+/-, Wheel)',
+      zoomResetTitle: 'Reset zoom to 100% (Ctrl+Shift+0)',
+      search: 'Find',
+      searchTitle: 'Find in document (Ctrl+F)',
+      searchPlaceholder: 'Find in document...',
+      searchPrevTitle: 'Previous match (Shift+Enter)',
+      searchNextTitle: 'Next match (Enter)',
+      searchCloseTitle: 'Close search (Esc)',
+      enterEdit: 'Edit Mode',
+      enterEditTitle: 'Switch to Edit Mode',
+      save: 'Save',
+      saveTitle: 'Save changes to disk and return to Read-Only (Ctrl+S)',
+      exitEdit: 'Edit',
+      exitEditTitle: 'Return to Read-Only without saving',
+      options: 'Options',
+      optionsTitle: 'Options (Ctrl+,)',
+      fullscreen: 'Fullscreen',
+      exitFullscreen: 'Windowed',
+      fullscreenTitle: 'Toggle fullscreen (F11)',
+      bannerText: 'This file was modified by another application.',
+      bannerReload: 'Reload Now (F5)',
+      bannerDismissTitle: 'Dismiss notice',
+      editorBadge: 'Edit Mode · Auto-Save Disabled',
+      editorPlaceholder: 'Type Markdown here. Click [Save] to write changes to disk.',
+      editorStats: (lines, chars) => `${lines.toLocaleString()} lines · ${chars.toLocaleString()} chars`,
+      statusReadOnly: 'Read-Only',
+      statusEditing: 'Editing',
+      statusEditingDirty: 'Editing · Unsaved',
+      statusBuiltinSuffix: ' (Built-in / Untitled)',
+      statusA4: (n) => `A4 Layout · ${n} ${n === 1 ? 'page' : 'pages'}`,
+      statusNotepad: 'Notepad Mode',
+      statusHint: 'Ctrl+Shift+Wheel/± Zoom · Ctrl+F Find · F5 Reload · Ctrl+, Options',
+      toastPrintUnsaved: 'Unsaved edits are not printed until saved. Printing the saved file.',
+      // Options modal
+      optTitle: 'Options',
+      optSecLang: 'Language',
+      optLangDesc: 'Follows your Windows display language by default. Supports Korean and English.',
+      optLangSystem: 'Windows Default',
+      optLangSystemSub: (sys) => `Detected: ${sys === 'ko' ? '한국어 (Korean)' : 'English'}`,
+      optSecAppearance: 'Appearance & Reading',
+      optLblDefaultMode: 'Default View Mode',
+      optSubDefaultMode: 'Document layout used when launching Graphite',
+      optLblTheme: 'Default Theme',
+      optSubTheme: 'Shared identically by Notepad Mode and A4 Layout Mode',
+      optLblZoom: 'Default Zoom',
+      optSubZoom: 'Initial zoom applied to newly opened documents (40% – 300%)',
+      optLblTocStartup: 'Open Outline (TOC) panel at startup',
+      optSubTocStartup: 'Show the left heading outline drawer automatically on launch',
+      optLblCtrlZoom: 'Allow Ctrl + (±, Wheel) zoom without Shift',
+      optSubCtrlZoom: 'When off, only Ctrl + Shift + (±, Wheel) changes zoom',
+      optSecPrint: 'A4 Layout & Printing',
+      optLblPageNumbers: 'Show A4 page numbers',
+      optSubPageNumbers: 'Display 1 / N page numbers at the bottom of each A4 sheet',
+      optLblPrintWhite: 'Convert dark themes to white paper on print',
+      optSubPrintWhite: 'Save ink by switching to white background & dark ink when printing',
+      optLblNotepadPb: 'Show page break divider in Notepad Mode',
+      optSubNotepadPb: 'Render <!-- pagebreak --> directives as a subtle dashed line',
+      optSecEditor: 'Editing & File Safety',
+      optLblConfirmDiscard: 'Confirm before discarding unsaved edits or closing',
+      optSubConfirmDiscard: 'Auto-save to disk is always permanently disabled',
+      optLblWatchExt: 'Detect external file changes automatically',
+      optSubWatchExt: 'Show a reload banner when another app modifies the open file',
+      optLblTabSize: 'Editor tab indentation',
+      optSubTabSize: 'Number of spaces inserted when pressing Tab in Edit Mode',
+      optTab2: '2 spaces',
+      optTab4: '4 spaces',
+      optLblWordWrap: 'Editor word wrap',
+      optSubWordWrap: 'Wrap long Markdown lines inside the editor viewport',
+      optPortable: 'Portable Mode',
+      optInstalled: 'Installed Mode',
+      optReset: 'Reset Defaults',
+      optDone: 'Close',
+    },
+  };
 
   let state = null;
   let lastRenderedKey = '';
@@ -19,6 +219,7 @@
   let bannerDismissedForTab = new Set();
   let pageCount = 1;
   let paginationGeneration = 0;
+  let optionsOpen = false;
 
   // Search state
   let searchOpen = false;
@@ -33,25 +234,36 @@
     btnTabOpen: document.getElementById('btn-tab-open'),
     btnTabNew: document.getElementById('btn-tab-new'),
     btnToc: document.getElementById('btn-toc'),
+    lblToc: document.getElementById('lbl-toc'),
     btnOpen: document.getElementById('btn-open'),
+    lblOpen: document.getElementById('lbl-open'),
     btnReload: document.getElementById('btn-reload'),
+    lblReload: document.getElementById('lbl-reload'),
     btnPrint: document.getElementById('btn-print'),
+    lblPrint: document.getElementById('lbl-print'),
     btnModeNotepad: document.getElementById('btn-mode-notepad'),
     btnModeLayout: document.getElementById('btn-mode-layout'),
+    lblTheme: document.getElementById('lbl-theme'),
     themeSelect: document.getElementById('theme-select'),
+    zoomControl: document.querySelector('.zoom-control'),
     btnZoomOut: document.getElementById('btn-zoom-out'),
     btnZoomReset: document.getElementById('btn-zoom-reset'),
     btnZoomIn: document.getElementById('btn-zoom-in'),
     btnSearch: document.getElementById('btn-search'),
+    lblSearch: document.getElementById('lbl-search'),
     btnEnterEdit: document.getElementById('btn-enter-edit'),
     editActiveGroup: document.getElementById('edit-active-group'),
     btnSave: document.getElementById('btn-save'),
     btnExitEdit: document.getElementById('btn-exit-edit'),
+    btnOptions: document.getElementById('btn-options'),
+    lblOptions: document.getElementById('lbl-options'),
     btnFullscreen: document.getElementById('btn-fullscreen'),
     externalBanner: document.getElementById('external-banner'),
+    lblBannerText: document.getElementById('lbl-banner-text'),
     btnBannerReload: document.getElementById('btn-banner-reload'),
     btnBannerDismiss: document.getElementById('btn-banner-dismiss'),
     tocDrawer: document.getElementById('toc-drawer'),
+    lblTocTitle: document.getElementById('lbl-toc-title'),
     tocList: document.getElementById('toc-list'),
     btnTocClose: document.getElementById('btn-toc-close'),
     searchBar: document.getElementById('search-bar'),
@@ -64,6 +276,7 @@
     notepadArticle: document.getElementById('notepad-article'),
     layoutView: document.getElementById('layout-view'),
     editorView: document.getElementById('editor-view'),
+    lblEditorBadge: document.getElementById('lbl-editor-badge'),
     editorTextarea: document.getElementById('editor-textarea'),
     editorStats: document.getElementById('editor-stats'),
     measureSandbox: document.getElementById('a4-measure-sandbox'),
@@ -75,7 +288,183 @@
     statusLayoutInfo: document.getElementById('status-layout-info'),
     statusThemeInfo: document.getElementById('status-theme-info'),
     statusZoomInfo: document.getElementById('status-zoom-info'),
+    statusHint: document.getElementById('status-hint'),
+    // Options modal elements
+    optionsModal: document.getElementById('options-modal'),
+    optModalTitle: document.getElementById('opt-modal-title'),
+    optVersionBadge: document.getElementById('opt-version-badge'),
+    btnOptionsClose: document.getElementById('btn-options-close'),
+    btnOptionsReset: document.getElementById('btn-options-reset'),
+    btnOptionsDone: document.getElementById('btn-options-done'),
+    optEditionPill: document.getElementById('opt-edition-pill'),
+    optLangCards: Array.from(document.querySelectorAll('.opt-lang-card')),
+    optLangSystemTitle: document.getElementById('opt-lang-system-title'),
+    optLangSystemSub: document.getElementById('opt-lang-system-sub'),
+    optDefaultMode: document.getElementById('opt-default-mode'),
+    optModeNotepadOpt: document.getElementById('opt-mode-notepad-opt'),
+    optModeLayoutOpt: document.getElementById('opt-mode-layout-opt'),
+    optTheme: document.getElementById('opt-theme'),
+    optDefaultZoom: document.getElementById('opt-default-zoom'),
+    optDefaultZoomVal: document.getElementById('opt-default-zoom-val'),
+    optTocStartup: document.getElementById('opt-toc-startup'),
+    optCtrlZoom: document.getElementById('opt-ctrl-zoom'),
+    optPageNumbers: document.getElementById('opt-page-numbers'),
+    optPrintWhite: document.getElementById('opt-print-white'),
+    optNotepadPb: document.getElementById('opt-notepad-pb'),
+    optConfirmDiscard: document.getElementById('opt-confirm-discard'),
+    optWatchExt: document.getElementById('opt-watch-ext'),
+    optTabSize: document.getElementById('opt-tab-size'),
+    optTab2: document.getElementById('opt-tab-2'),
+    optTab4: document.getElementById('opt-tab-4'),
+    optWordWrap: document.getElementById('opt-word-wrap'),
   };
+
+  function tr() {
+    const lang = state && state.resolved_lang === 'en' ? 'en' : 'ko';
+    return I18N[lang];
+  }
+
+  function applyI18n(lang) {
+    const t = I18N[lang === 'en' ? 'en' : 'ko'];
+    document.documentElement.lang = lang === 'en' ? 'en' : 'ko';
+
+    dom.btnTabOpen.textContent = t.tabOpen;
+    dom.btnTabOpen.title = t.tabOpenTitle;
+    dom.btnTabNew.textContent = t.tabNew;
+    dom.btnTabNew.title = t.tabNewTitle;
+    dom.lblToc.textContent = t.toc;
+    dom.btnToc.title = t.tocTitle;
+    dom.lblTocTitle.textContent = t.tocHeader;
+    dom.btnTocClose.title = t.tocCloseTitle;
+    dom.lblOpen.textContent = t.open;
+    dom.btnOpen.title = t.openTitle;
+    dom.lblReload.textContent = t.reload;
+    dom.btnReload.title = t.reloadTitle;
+    dom.lblPrint.textContent = t.print;
+    dom.btnPrint.title = t.printTitle;
+    dom.btnModeNotepad.textContent = t.modeNotepad;
+    dom.btnModeNotepad.title = t.modeNotepadTitle;
+    dom.btnModeLayout.textContent = t.modeLayout;
+    dom.btnModeLayout.title = t.modeLayoutTitle;
+    dom.lblTheme.textContent = t.theme;
+    dom.themeSelect.parentElement.title = t.themeTitle;
+    if (dom.zoomControl) dom.zoomControl.title = t.zoomTitle;
+    dom.btnZoomReset.title = t.zoomResetTitle;
+    dom.lblSearch.textContent = t.search;
+    dom.btnSearch.title = t.searchTitle;
+    dom.searchInput.placeholder = t.searchPlaceholder;
+    dom.btnSearchPrev.title = t.searchPrevTitle;
+    dom.btnSearchNext.title = t.searchNextTitle;
+    dom.btnSearchClose.title = t.searchCloseTitle;
+    dom.btnEnterEdit.textContent = t.enterEdit;
+    dom.btnEnterEdit.title = t.enterEditTitle;
+    dom.btnSave.textContent = t.save;
+    dom.btnSave.title = t.saveTitle;
+    dom.btnExitEdit.textContent = t.exitEdit;
+    dom.btnExitEdit.title = t.exitEditTitle;
+    dom.lblOptions.textContent = t.options;
+    dom.btnOptions.title = t.optionsTitle;
+    dom.btnFullscreen.title = t.fullscreenTitle;
+    dom.lblBannerText.textContent = t.bannerText;
+    dom.btnBannerReload.textContent = t.bannerReload;
+    dom.btnBannerDismiss.title = t.bannerDismissTitle;
+    dom.lblEditorBadge.textContent = t.editorBadge;
+    dom.editorTextarea.placeholder = t.editorPlaceholder;
+    dom.statusHint.textContent = t.statusHint;
+
+    // Options modal strings
+    dom.optModalTitle.textContent = t.optTitle;
+    document.getElementById('opt-sec-lang').textContent = t.optSecLang;
+    document.getElementById('opt-lang-desc').textContent = t.optLangDesc;
+    dom.optLangSystemTitle.textContent = t.optLangSystem;
+    if (state) {
+      dom.optLangSystemSub.textContent = t.optLangSystemSub(state.system_lang);
+    }
+    document.getElementById('opt-sec-appearance').textContent = t.optSecAppearance;
+    document.getElementById('opt-lbl-default-mode').textContent = t.optLblDefaultMode;
+    document.getElementById('opt-sub-default-mode').textContent = t.optSubDefaultMode;
+    dom.optModeNotepadOpt.textContent = t.modeNotepad;
+    dom.optModeLayoutOpt.textContent = t.modeLayout;
+    document.getElementById('opt-lbl-theme').textContent = t.optLblTheme;
+    document.getElementById('opt-sub-theme').textContent = t.optSubTheme;
+    document.getElementById('opt-lbl-zoom').textContent = t.optLblZoom;
+    document.getElementById('opt-sub-zoom').textContent = t.optSubZoom;
+    document.getElementById('opt-lbl-toc-startup').textContent = t.optLblTocStartup;
+    document.getElementById('opt-sub-toc-startup').textContent = t.optSubTocStartup;
+    document.getElementById('opt-lbl-ctrl-zoom').textContent = t.optLblCtrlZoom;
+    document.getElementById('opt-sub-ctrl-zoom').textContent = t.optSubCtrlZoom;
+    document.getElementById('opt-sec-print').textContent = t.optSecPrint;
+    document.getElementById('opt-lbl-page-numbers').textContent = t.optLblPageNumbers;
+    document.getElementById('opt-sub-page-numbers').textContent = t.optSubPageNumbers;
+    document.getElementById('opt-lbl-print-white').textContent = t.optLblPrintWhite;
+    document.getElementById('opt-sub-print-white').textContent = t.optSubPrintWhite;
+    document.getElementById('opt-lbl-notepad-pb').textContent = t.optLblNotepadPb;
+    document.getElementById('opt-sub-notepad-pb').textContent = t.optSubNotepadPb;
+    document.getElementById('opt-sec-editor').textContent = t.optSecEditor;
+    document.getElementById('opt-lbl-confirm-discard').textContent = t.optLblConfirmDiscard;
+    document.getElementById('opt-sub-confirm-discard').textContent = t.optSubConfirmDiscard;
+    document.getElementById('opt-lbl-watch-ext').textContent = t.optLblWatchExt;
+    document.getElementById('opt-sub-watch-ext').textContent = t.optSubWatchExt;
+    document.getElementById('opt-lbl-tab-size').textContent = t.optLblTabSize;
+    document.getElementById('opt-sub-tab-size').textContent = t.optSubTabSize;
+    dom.optTab2.textContent = t.optTab2;
+    dom.optTab4.textContent = t.optTab4;
+    document.getElementById('opt-lbl-word-wrap').textContent = t.optLblWordWrap;
+    document.getElementById('opt-sub-word-wrap').textContent = t.optSubWordWrap;
+    dom.btnOptionsReset.textContent = t.optReset;
+    dom.btnOptionsDone.textContent = t.optDone;
+  }
+
+  function applySettingsToDom(settings) {
+    if (!settings) return;
+    dom.body.dataset.pageNumbers = settings.show_a4_page_numbers ? 'true' : 'false';
+    dom.body.dataset.printWhite = settings.force_white_paper_on_print ? 'true' : 'false';
+    dom.body.dataset.notepadPb = settings.show_pagebreak_hint_in_notepad ? 'true' : 'false';
+    dom.body.dataset.editorWrap = settings.editor_word_wrap ? 'true' : 'false';
+    dom.editorTextarea.style.tabSize = String(settings.editor_tab_size || 4);
+
+    // Sync Options modal controls
+    dom.optLangCards.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.lang === settings.language);
+    });
+    dom.optDefaultMode.value = settings.default_view_mode;
+    dom.optTheme.value = settings.theme_id;
+    dom.optDefaultZoom.value = String(settings.default_zoom_percent);
+    dom.optDefaultZoomVal.textContent = `${settings.default_zoom_percent}%`;
+    dom.optTocStartup.checked = !!settings.open_toc_on_startup;
+    dom.optCtrlZoom.checked = !!settings.allow_ctrl_zoom_without_shift;
+    dom.optPageNumbers.checked = !!settings.show_a4_page_numbers;
+    dom.optPrintWhite.checked = !!settings.force_white_paper_on_print;
+    dom.optNotepadPb.checked = !!settings.show_pagebreak_hint_in_notepad;
+    dom.optConfirmDiscard.checked = !!settings.confirm_unsaved_discard;
+    dom.optWatchExt.checked = !!settings.watch_external_changes;
+    dom.optTabSize.value = String(settings.editor_tab_size || 4);
+    dom.optWordWrap.checked = !!settings.editor_word_wrap;
+  }
+
+  function commitSettingsPatch(patch) {
+    if (!state || !state.settings) return;
+    const next = Object.assign({}, state.settings, patch);
+    state.settings = next;
+    applySettingsToDom(next);
+    sendIpc({ type: 'update_settings', settings: next });
+  }
+
+  function openOptionsModal() {
+    optionsOpen = true;
+    dom.optionsModal.classList.remove('hidden');
+    dom.btnOptions.classList.add('active');
+  }
+
+  function closeOptionsModal() {
+    optionsOpen = false;
+    dom.optionsModal.classList.add('hidden');
+    dom.btnOptions.classList.remove('active');
+  }
+
+  // Expose helper for automated visual audit harness
+  window.__graphiteOpenOptions = openOptionsModal;
+  window.__graphiteCloseOptions = closeOptionsModal;
 
   // ======================== IPC Bridge ========================
 
@@ -114,7 +503,6 @@
     probe.style.fontFamily = theme.font_family;
     probe.style.fontSize = `${theme.base_font_size_pt}pt`;
     probe.style.letterSpacing = `${theme.letter_spacing_em}em`;
-    // Malgun Gothic / Korean fonts have narrower '0' glyphs than average prose; calibrate at 1.18x for crisp Swiss measure
     probe.style.width = `calc(${theme.sentence_max_ch}ch * 1.18)`;
     document.body.appendChild(probe);
     const px = Math.round(probe.getBoundingClientRect().width);
@@ -233,11 +621,11 @@
   function splitTableAcrossPages(tableEl, pages, currentRef, maxContentHeight, makeNextPage) {
     const thead = tableEl.querySelector('thead');
     const tbody = tableEl.querySelector('tbody');
-    const rows = tbody ? Array.from(tbody.querySelectorAll(':scope > tr')) : Array.from(tableEl.querySelectorAll('tr'));
+    const rows = tbody
+      ? Array.from(tbody.querySelectorAll(':scope > tr'))
+      : Array.from(tableEl.querySelectorAll('tr'));
 
-    if (rows.length === 0) {
-      return;
-    }
+    if (rows.length === 0) return;
 
     const measureShell = document.createElement('table');
     measureShell.className = tableEl.className;
@@ -245,7 +633,6 @@
     const measureBody = document.createElement('tbody');
     measureShell.appendChild(measureBody);
 
-    // Measure header and each row height inside dedicated sibling splitProbe (never clears measureContent!)
     dom.splitProbe.innerHTML = '';
     dom.splitProbe.appendChild(measureShell);
     const liveThead = measureShell.querySelector('thead');
@@ -257,9 +644,7 @@
     function startTableChunk(page) {
       activeTable = document.createElement('table');
       activeTable.className = tableEl.className;
-      if (thead) {
-        activeTable.appendChild(thead.cloneNode(true));
-      }
+      if (thead) activeTable.appendChild(thead.cloneNode(true));
       activeBody = document.createElement('tbody');
       activeTable.appendChild(activeBody);
       page.content.appendChild(activeTable);
@@ -284,10 +669,7 @@
 
     for (let i = 0; i < rows.length; i++) {
       const rh = rowHeights[i];
-      if (
-        activeBody.children.length > 0 &&
-        currentRef.page.usedHeight + rh > maxContentHeight
-      ) {
+      if (activeBody.children.length > 0 && currentRef.page.usedHeight + rh > maxContentHeight) {
         currentRef.page = makeNextPage();
         startTableChunk(currentRef.page);
       }
@@ -303,7 +685,6 @@
     const fullText = preEl.textContent || '';
     const lines = fullText.replace(/\n$/, '').split('\n');
 
-    // Measure single line height inside dedicated sibling splitProbe (never clears measureContent!)
     const probePre = document.createElement('pre');
     const probeCode = document.createElement('code');
     probeCode.className = codeClass;
@@ -363,10 +744,9 @@
     const gen = ++paginationGeneration;
     if (!theme) return;
 
-    // Reset sandbox to exact scale 1.0 A4 printable width
     const contentWidthMm = 210 - theme.a4_margin_x_mm * 2;
     const contentHeightMm = 297 - theme.a4_margin_top_mm - theme.a4_margin_bottom_mm;
-    const footerReservePx = measureMmToPx(11); // generous clearance for crisp page footer
+    const footerReservePx = measureMmToPx(11);
     const maxContentHeight = Math.max(200, measureMmToPx(contentHeightMm) - footerReservePx);
 
     dom.measureSandbox.style.width = `${contentWidthMm}mm`;
@@ -375,7 +755,6 @@
     const sourceNodes = Array.from(dom.measureContent.children);
     const heights = sourceNodes.map((el) => getBlockOuterHeight(el));
 
-    // Guard empty doc
     if (sourceNodes.length === 0) {
       dom.layoutView.innerHTML = '';
       const single = createSheetEntry(1);
@@ -407,7 +786,6 @@
         continue;
       }
 
-      // Orphan Heading Protection: keep H1-H4 attached to its following block
       if (isHeadingEl(el) && currentRef.page.blockCount > 0) {
         const nextEl = sourceNodes[i + 1];
         if (nextEl && !isPageBreakEl(nextEl)) {
@@ -418,19 +796,16 @@
         }
       }
 
-      // Large table splitting with cloned thead
       if (el.tagName === 'TABLE' && currentRef.page.usedHeight + h > maxContentHeight) {
         splitTableAcrossPages(el, pages, currentRef, maxContentHeight, makeNextPage);
         continue;
       }
 
-      // Large code block splitting
       if (el.tagName === 'PRE' && h > maxContentHeight * 0.72 && currentRef.page.usedHeight + h > maxContentHeight) {
         splitPreAcrossPages(el, currentRef, maxContentHeight, makeNextPage);
         continue;
       }
 
-      // Standard block overflow check
       if (currentRef.page.blockCount > 0 && currentRef.page.usedHeight + h > maxContentHeight) {
         currentRef.page = makeNextPage();
       }
@@ -459,7 +834,6 @@
     pageCount = total;
     updateStatusBar();
 
-    // Watch images in rendered sheets so lazy-decoded local/remote images trigger accurate re-pagination
     const imgs = Array.from(dom.layoutView.querySelectorAll('img'));
     let pending = 0;
     imgs.forEach((img) => {
@@ -484,7 +858,6 @@
     }
   }
 
-  // Expose helper for automated verification harness
   window.__graphiteRepaginateNow = function () {
     if (state && state.active_tab) {
       paginateA4(state.active_tab.rendered_html, state.active_theme);
@@ -520,9 +893,7 @@
     clearSearchHighlights();
     searchQuery = query;
     const trimmed = query.trim();
-    if (!trimmed) {
-      return;
-    }
+    if (!trimmed) return;
 
     const needle = trimmed.toLowerCase();
     const roots = getActiveSearchRoots();
@@ -625,11 +996,12 @@
   // ======================== TOC Drawer Rendering ========================
 
   function renderToc(entries) {
+    const t = tr();
     dom.tocList.innerHTML = '';
     if (!entries || entries.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'toc-empty';
-      empty.textContent = '이 문서에 제목 헤더(# ~ ####)가 없습니다.';
+      empty.textContent = t.tocEmpty;
       dom.tocList.appendChild(empty);
       return;
     }
@@ -653,14 +1025,14 @@
     if (!target) return;
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     target.classList.remove('toc-pulse');
-    // Force reflow so animation restarts cleanly
     void target.offsetWidth;
     target.classList.add('toc-pulse');
   }
 
-  // ======================== Tab Strip & Status Bar ========================
+  // ======================== Tab Strip & Theme Dropdowns ========================
 
   function renderTabs(tabs, activeId) {
+    const t = tr();
     dom.tabList.innerHTML = '';
     const frag = document.createDocumentFragment();
 
@@ -674,12 +1046,12 @@
       if (tab.is_dirty) {
         const dot = document.createElement('span');
         dot.className = 'tab-dirty-dot';
-        dot.title = '저장되지 않은 변경 사항 있음';
+        dot.title = t.tabDirtyTitle;
         item.appendChild(dot);
       } else if (tab.externally_modified) {
         const dot = document.createElement('span');
         dot.className = 'tab-ext-dot';
-        dot.title = '외부에서 수정됨 (F5 새로고침)';
+        dot.title = t.tabExtTitle;
         item.appendChild(dot);
       }
 
@@ -691,7 +1063,7 @@
       const close = document.createElement('button');
       close.className = 'tab-close';
       close.textContent = '×';
-      close.title = '탭 닫기';
+      close.title = t.tabCloseTitle;
       close.addEventListener('click', (e) => {
         e.stopPropagation();
         flushDraftNow();
@@ -712,30 +1084,29 @@
     dom.tabList.appendChild(frag);
   }
 
-  function renderThemeOptions(themes, activeThemeId) {
-    if (dom.themeSelect.children.length !== themes.length) {
-      dom.themeSelect.innerHTML = '';
-      for (const theme of themes) {
-        const opt = document.createElement('option');
-        opt.value = theme.id;
-        opt.textContent = theme.name;
-        opt.title = theme.description;
-        dom.themeSelect.appendChild(opt);
-      }
+  function populateThemeSelect(selectEl, themes, activeThemeId) {
+    selectEl.innerHTML = '';
+    for (const theme of themes) {
+      const opt = document.createElement('option');
+      opt.value = theme.id;
+      opt.textContent = theme.name;
+      opt.title = theme.description;
+      selectEl.appendChild(opt);
     }
-    dom.themeSelect.value = activeThemeId;
+    selectEl.value = activeThemeId;
   }
 
   function updateLiveDirtyUi() {
     if (!state || !state.active_tab || state.active_tab.edit_mode !== 'editing') return;
+    const t = tr();
     const tab = state.active_tab;
     const isDirty = dom.editorTextarea.value !== tab.disk_content;
     tab.is_dirty = isDirty;
 
-    const summary = state.tabs.find((t) => t.id === tab.id);
+    const summary = state.tabs.find((s) => s.id === tab.id);
     if (summary) summary.is_dirty = isDirty;
 
-    dom.statusModePill.textContent = isDirty ? '편집 중 · 미저장' : '편집 중';
+    dom.statusModePill.textContent = isDirty ? t.statusEditingDirty : t.statusEditing;
     dom.statusModePill.classList.add('editing');
 
     const activeItem = dom.tabList.querySelector('.tab-item.active');
@@ -744,7 +1115,7 @@
       if (isDirty && !dirtyDot) {
         dirtyDot = document.createElement('span');
         dirtyDot.className = 'tab-dirty-dot';
-        dirtyDot.title = '저장되지 않은 변경 사항 있음';
+        dirtyDot.title = t.tabDirtyTitle;
         activeItem.insertBefore(dirtyDot, activeItem.firstChild);
       } else if (!isDirty && dirtyDot) {
         dirtyDot.remove();
@@ -764,28 +1135,29 @@
   function updateEditorStats() {
     const val = dom.editorTextarea.value;
     const lines = val ? val.split('\n').length : 1;
-    dom.editorStats.textContent = `${lines.toLocaleString()}줄 · ${val.length.toLocaleString()}자`;
+    dom.editorStats.textContent = tr().editorStats(lines, val.length);
   }
 
   function updateStatusBar() {
     if (!state || !state.active_tab) return;
+    const t = tr();
     const tab = state.active_tab;
 
     if (tab.edit_mode === 'editing') {
-      dom.statusModePill.textContent = tab.is_dirty ? '편집 중 · 미저장' : '편집 중';
+      dom.statusModePill.textContent = tab.is_dirty ? t.statusEditingDirty : t.statusEditing;
       dom.statusModePill.classList.add('editing');
     } else {
-      dom.statusModePill.textContent = '읽기 전용';
+      dom.statusModePill.textContent = t.statusReadOnly;
       dom.statusModePill.classList.remove('editing');
     }
 
-    dom.statusFilePath.textContent = tab.file_path || `${tab.title} (내장/새 문서)`;
+    dom.statusFilePath.textContent = tab.file_path || `${tab.title}${t.statusBuiltinSuffix}`;
     dom.statusFilePath.title = tab.file_path || tab.title;
 
     if (state.view_mode === 'layout_a4') {
-      dom.statusLayoutInfo.textContent = `A4 레이아웃 · ${pageCount} 페이지`;
+      dom.statusLayoutInfo.textContent = t.statusA4(pageCount);
     } else {
-      dom.statusLayoutInfo.textContent = '메모장 모드';
+      dom.statusLayoutInfo.textContent = t.statusNotepad;
     }
 
     dom.statusThemeInfo.textContent = state.active_theme ? state.active_theme.name : '';
@@ -799,11 +1171,20 @@
 
     const prevMode = state ? state.view_mode : null;
     const prevTabId = state && state.active_tab ? state.active_tab.id : null;
+    const prevLang = state ? state.resolved_lang : null;
     state = snapshot;
 
+    const lang = snapshot.resolved_lang || 'ko';
+    const t = tr();
     const tab = snapshot.active_tab;
     dom.body.dataset.mode = snapshot.view_mode;
     dom.body.dataset.edit = tab.edit_mode;
+
+    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.0'}`;
+    dom.optEditionPill.textContent = snapshot.is_portable ? t.optPortable : t.optInstalled;
+    dom.optEditionPill.title = snapshot.settings_path || '';
+
+    applyI18n(lang);
 
     // Mode toggle buttons
     dom.btnModeNotepad.classList.toggle('active', snapshot.view_mode === 'notepad');
@@ -821,7 +1202,7 @@
 
     // Fullscreen button label
     dom.btnFullscreen.classList.toggle('active', snapshot.fullscreen);
-    dom.btnFullscreen.textContent = snapshot.fullscreen ? '창 화면' : '전체화면';
+    dom.btnFullscreen.textContent = snapshot.fullscreen ? t.exitFullscreen : t.fullscreen;
 
     // External change banner
     if (!tab.externally_modified) {
@@ -831,7 +1212,17 @@
     dom.externalBanner.classList.toggle('hidden', !showBanner);
 
     renderTabs(snapshot.tabs, tab.id);
-    renderThemeOptions(snapshot.themes, snapshot.theme_id);
+    if (prevLang !== lang || dom.themeSelect.children.length !== snapshot.themes.length) {
+      populateThemeSelect(dom.themeSelect, snapshot.themes, snapshot.theme_id);
+      populateThemeSelect(dom.optTheme, snapshot.themes, snapshot.theme_id);
+    } else {
+      dom.themeSelect.value = snapshot.theme_id;
+      dom.optTheme.value = snapshot.theme_id;
+    }
+
+    if (snapshot.settings) {
+      applySettingsToDom(snapshot.settings);
+    }
     applyTheme(snapshot.active_theme);
     applyZoom(snapshot.view_mode, tab.zoom_percent);
 
@@ -848,7 +1239,6 @@
       lastEditorTabId = null;
     }
 
-    // Re-render document content and A4 sheets when HTML or theme changes
     const renderKey = `${tab.id}|${snapshot.theme_id}|${tab.rendered_html.length}|${hashQuick(tab.rendered_html)}`;
     const contentChanged = renderKey !== lastRenderedKey;
     if (contentChanged) {
@@ -858,9 +1248,10 @@
       paginateA4(tab.rendered_html, snapshot.active_theme);
     } else if (prevMode !== snapshot.view_mode && snapshot.view_mode === 'layout_a4') {
       paginateA4(tab.rendered_html, snapshot.active_theme);
+    } else if (prevLang !== lang) {
+      renderToc(tab.toc);
     }
 
-    // Restore scroll ratio when switching tabs or reloading
     if ((prevTabId !== tab.id || contentChanged) && !isEditing) {
       requestAnimationFrame(() => {
         const maxScroll = dom.viewport.scrollHeight - dom.viewport.clientHeight;
@@ -925,15 +1316,11 @@
   function triggerPrint() {
     if (!state || !state.active_tab) return;
     if (state.active_tab.edit_mode === 'editing' && state.active_tab.is_dirty) {
-      window.__graphiteToast(
-        'info',
-        '편집 중인 변경 사항은 저장 후 인쇄에 반영됩니다. 저장된 원본을 인쇄합니다.'
-      );
+      window.__graphiteToast('info', tr().toastPrintUnsaved);
     }
     if (searchOpen) {
       clearSearchHighlights();
     }
-    // Always guarantee fresh A4 sheets match current theme & document before native print dialog
     paginateA4(state.active_tab.rendered_html, state.active_theme);
     requestAnimationFrame(() => {
       sendIpc({ type: 'print_document' });
@@ -1003,6 +1390,58 @@
   });
   dom.btnFullscreen.addEventListener('click', () => sendIpc({ type: 'toggle_fullscreen' }));
 
+  // Options modal wiring
+  dom.btnOptions.addEventListener('click', () => (optionsOpen ? closeOptionsModal() : openOptionsModal()));
+  dom.btnOptionsClose.addEventListener('click', closeOptionsModal);
+  dom.btnOptionsDone.addEventListener('click', closeOptionsModal);
+  dom.optionsModal.addEventListener('click', (e) => {
+    if (e.target === dom.optionsModal) closeOptionsModal();
+  });
+  dom.btnOptionsReset.addEventListener('click', () => sendIpc({ type: 'reset_settings' }));
+
+  dom.optLangCards.forEach((btn) => {
+    btn.addEventListener('click', () => commitSettingsPatch({ language: btn.dataset.lang }));
+  });
+  dom.optDefaultMode.addEventListener('change', (e) =>
+    commitSettingsPatch({ default_view_mode: e.target.value })
+  );
+  dom.optTheme.addEventListener('change', (e) =>
+    commitSettingsPatch({ theme_id: e.target.value })
+  );
+  dom.optDefaultZoom.addEventListener('input', (e) => {
+    dom.optDefaultZoomVal.textContent = `${e.target.value}%`;
+  });
+  dom.optDefaultZoom.addEventListener('change', (e) =>
+    commitSettingsPatch({ default_zoom_percent: parseInt(e.target.value, 10) || 100 })
+  );
+  dom.optTocStartup.addEventListener('change', (e) =>
+    commitSettingsPatch({ open_toc_on_startup: e.target.checked })
+  );
+  dom.optCtrlZoom.addEventListener('change', (e) =>
+    commitSettingsPatch({ allow_ctrl_zoom_without_shift: e.target.checked })
+  );
+  dom.optPageNumbers.addEventListener('change', (e) =>
+    commitSettingsPatch({ show_a4_page_numbers: e.target.checked })
+  );
+  dom.optPrintWhite.addEventListener('change', (e) =>
+    commitSettingsPatch({ force_white_paper_on_print: e.target.checked })
+  );
+  dom.optNotepadPb.addEventListener('change', (e) =>
+    commitSettingsPatch({ show_pagebreak_hint_in_notepad: e.target.checked })
+  );
+  dom.optConfirmDiscard.addEventListener('change', (e) =>
+    commitSettingsPatch({ confirm_unsaved_discard: e.target.checked })
+  );
+  dom.optWatchExt.addEventListener('change', (e) =>
+    commitSettingsPatch({ watch_external_changes: e.target.checked })
+  );
+  dom.optTabSize.addEventListener('change', (e) =>
+    commitSettingsPatch({ editor_tab_size: parseInt(e.target.value, 10) === 2 ? 2 : 4 })
+  );
+  dom.optWordWrap.addEventListener('change', (e) =>
+    commitSettingsPatch({ editor_word_wrap: e.target.checked })
+  );
+
   // Editor draft live sync (strictly in-memory on Rust side, never auto-saved!)
   dom.editorTextarea.addEventListener('input', () => {
     updateEditorStats();
@@ -1014,11 +1453,12 @@
   dom.editorTextarea.addEventListener('keydown', (e) => {
     if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
+      const spaces = state && state.settings && state.settings.editor_tab_size === 2 ? '  ' : '    ';
       const ta = dom.editorTextarea;
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
-      ta.value = ta.value.slice(0, start) + '    ' + ta.value.slice(end);
-      ta.selectionStart = ta.selectionEnd = start + 4;
+      ta.value = ta.value.slice(0, start) + spaces + ta.value.slice(end);
+      ta.selectionStart = ta.selectionEnd = start + spaces.length;
       updateEditorStats();
       updateLiveDirtyUi();
       if (draftTimer) clearTimeout(draftTimer);
@@ -1040,11 +1480,17 @@
     { passive: true }
   );
 
-  // Dual-Shortcut Mode-Aware Zoom: BOTH Ctrl+Shift+Wheel AND Ctrl+Wheel
+  function isZoomGestureAllowed(ctrlKey, shiftKey) {
+    if (!ctrlKey) return false;
+    if (shiftKey) return true;
+    return !state || !state.settings || state.settings.allow_ctrl_zoom_without_shift !== false;
+  }
+
+  // Dual-Shortcut Mode-Aware Zoom
   window.addEventListener(
     'wheel',
     (e) => {
-      if (e.ctrlKey) {
+      if (isZoomGestureAllowed(e.ctrlKey, e.shiftKey)) {
         e.preventDefault();
         stepZoom(e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP);
       }
@@ -1059,14 +1505,12 @@
       const key = e.key;
       const code = e.code;
 
-      // F11: Fullscreen
       if (key === 'F11') {
         e.preventDefault();
         sendIpc({ type: 'toggle_fullscreen' });
         return;
       }
 
-      // F5: Reload from disk
       if (key === 'F5') {
         e.preventDefault();
         flushDraftNow();
@@ -1074,14 +1518,27 @@
         return;
       }
 
-      // Escape: Close search bar
-      if (key === 'Escape' && searchOpen) {
-        e.preventDefault();
-        closeSearchBar();
-        return;
+      if (key === 'Escape') {
+        if (optionsOpen) {
+          e.preventDefault();
+          closeOptionsModal();
+          return;
+        }
+        if (searchOpen) {
+          e.preventDefault();
+          closeSearchBar();
+          return;
+        }
       }
 
       if (!e.ctrlKey || e.altKey) return;
+
+      // Ctrl+,: Toggle Options modal
+      if (!e.shiftKey && (key === ',' || code === 'Comma')) {
+        e.preventDefault();
+        optionsOpen ? closeOptionsModal() : openOptionsModal();
+        return;
+      }
 
       // Ctrl+Tab / Ctrl+Shift+Tab: cycle open file tabs
       if (key === 'Tab') {
@@ -1090,44 +1547,38 @@
         return;
       }
 
-      // Zoom In: Ctrl+Shift+(+/=/NumpadAdd) OR Ctrl+(+/=/NumpadAdd)
-      if (key === '+' || key === '=' || code === 'Equal' || code === 'NumpadAdd') {
-        e.preventDefault();
-        stepZoom(ZOOM_STEP);
-        return;
-      }
-
-      // Zoom Out: Ctrl+Shift+(-/_/NumpadSubtract) OR Ctrl+(-/NumpadSubtract)
-      if (key === '-' || key === '_' || code === 'Minus' || code === 'NumpadSubtract') {
-        e.preventDefault();
-        stepZoom(-ZOOM_STEP);
-        return;
-      }
-
-      // Zoom Reset: Ctrl+Shift+0 OR Ctrl+0
-      if (key === '0' || key === ')' || code === 'Digit0' || code === 'Numpad0') {
-        e.preventDefault();
-        resetZoom();
-        return;
+      if (isZoomGestureAllowed(e.ctrlKey, e.shiftKey)) {
+        if (key === '+' || key === '=' || code === 'Equal' || code === 'NumpadAdd') {
+          e.preventDefault();
+          stepZoom(ZOOM_STEP);
+          return;
+        }
+        if (key === '-' || key === '_' || code === 'Minus' || code === 'NumpadSubtract') {
+          e.preventDefault();
+          stepZoom(-ZOOM_STEP);
+          return;
+        }
+        if (key === '0' || key === ')' || code === 'Digit0' || code === 'Numpad0') {
+          e.preventDefault();
+          resetZoom();
+          return;
+        }
       }
 
       const lower = key.toLowerCase();
 
-      // Ctrl+Shift+O: Toggle TOC drawer
       if (e.shiftKey && lower === 'o') {
         e.preventDefault();
         sendIpc({ type: 'toggle_toc' });
         return;
       }
 
-      // Ctrl+O: Open file dialog
       if (!e.shiftKey && lower === 'o') {
         e.preventDefault();
         sendIpc({ type: 'open_files_dialog' });
         return;
       }
 
-      // Ctrl+N: New tab
       if (!e.shiftKey && lower === 'n') {
         e.preventDefault();
         flushDraftNow();
@@ -1135,7 +1586,6 @@
         return;
       }
 
-      // Ctrl+W: Close active tab
       if (!e.shiftKey && lower === 'w') {
         e.preventDefault();
         if (state && state.active_tab) {
@@ -1145,21 +1595,18 @@
         return;
       }
 
-      // Ctrl+F: Document search
       if (!e.shiftKey && lower === 'f') {
         e.preventDefault();
         openSearchBar();
         return;
       }
 
-      // Ctrl+P: A4 Print
       if (!e.shiftKey && lower === 'p') {
         e.preventDefault();
         triggerPrint();
         return;
       }
 
-      // Ctrl+S: Explicit save when in Editing mode
       if (!e.shiftKey && lower === 's') {
         e.preventDefault();
         if (state && state.active_tab && state.active_tab.edit_mode === 'editing') {
@@ -1169,7 +1616,6 @@
         return;
       }
 
-      // Ctrl+R: Reload from disk (block WebView hard reload)
       if (!e.shiftKey && lower === 'r') {
         e.preventDefault();
         flushDraftNow();
@@ -1179,7 +1625,7 @@
     true
   );
 
-  // Responsive ResizeObserver for smooth Notepad reflow & A4 recentering
+  // Responsive ResizeObserver
   if (typeof ResizeObserver !== 'undefined') {
     let resizeRaf = null;
     const ro = new ResizeObserver(() => {
@@ -1195,20 +1641,30 @@
     ro.observe(dom.viewport);
   }
 
-  // External file modification polling (every 2s + on window focus)
+  // External file modification polling (respects user option)
   setInterval(() => {
-    if (state && state.active_tab && state.active_tab.file_path) {
+    if (
+      state &&
+      state.active_tab &&
+      state.active_tab.file_path &&
+      (!state.settings || state.settings.watch_external_changes !== false)
+    ) {
       sendIpc({ type: 'poll_external_changes' });
     }
   }, 2000);
 
   window.addEventListener('focus', () => {
-    if (state && state.active_tab && state.active_tab.file_path) {
+    if (
+      state &&
+      state.active_tab &&
+      state.active_tab.file_path &&
+      (!state.settings || state.settings.watch_external_changes !== false)
+    ) {
       sendIpc({ type: 'poll_external_changes' });
     }
   });
 
-  // Safe link interception inside rendered Markdown (anchors scroll locally; external opens in OS browser)
+  // Safe link interception inside rendered Markdown
   document.addEventListener('click', (e) => {
     const anchor = e.target.closest && e.target.closest('.md-content a[href]');
     if (!anchor) return;
@@ -1224,6 +1680,5 @@
     }
   });
 
-  // Notify Rust backend that WebView DOM is mounted and ready
   sendIpc({ type: 'ready' });
 })();
