@@ -62,7 +62,7 @@ pub fn resolve_language(pref: LanguagePref, system_lang: ResolvedLang) -> Resolv
 /// Built-in Korean welcome guide.
 pub const WELCOME_MARKDOWN_KO: &str = r#"# Graphite에 오신 것을 환영합니다
 
-**Graphite**는 Windows 11을 위해 설계된 **모더니즘 Markdown 열람 · A4 인쇄 스튜디오**입니다.  
+**Graphite**는 **모더니즘 마크다운 뷰어 · 인쇄 스튜디오**입니다.  
 왼쪽 상단에서 `.md` 파일을 열거나, 탐색기에서 창 위로 파일을 끌어다 놓아 바로 열람할 수 있습니다.
 
 ---
@@ -72,10 +72,11 @@ pub const WELCOME_MARKDOWN_KO: &str = r#"# Graphite에 오신 것을 환영합�
 | 모드 | 특징 | 배율(`Ctrl + Shift + +/-, 휠`) 동작 |
 | :--- | :--- | :--- |
 | **메모장 모드** | 페이지 구분 없이 창 너비에 맞춰 연속 리플로우 | 글꼴 크기가 커져 **한 줄당 글자 수가 감소** |
-| **레이아웃 모드 (A4)** | `210mm × 297mm` A4 용지 시트 단위 자동 분할 | 줄바꿈·페이지 분할 고정, **종이 자체가 확대/축소** |
+| **레이아웃 모드** | 기본 **A4**(`210×297 mm`) 및 규격/커스텀 용지 단위 자동 분할 | 줄바꿈·페이지 분할 고정, **종이 자체가 확대/축소** |
 
 - 두 모드는 **동일한 6종 타이포그래피 테마**(글꼴 종류·크기·문단 너비·문장 너비)를 공유합니다.
-- **그래파이트 다크** 테마를 선택해도 실제 A4 프린터 출력 시에는 자동으로 **백색 용지** 배색으로 전환되어 잉크를 아낍니다.
+- **옵션(`Ctrl + ,`)** 메뉴에서 **용지 크기 프리셋**(A4, A3, A5, B5, Letter, Legal, Executive), **사용자 지정 가로 × 세로(mm)**, **상·하·좌·우 4면 여백(mm)**을 자유롭게 조정할 수 있습니다.
+- **그래파이트 다크** 테마를 선택해도 실제 프린터 출력 시에는 자동으로 **백색 용지** 배색으로 전환되어 잉크를 아낍니다.
 
 ## 2. 안전한 읽기 전용 · 편집 모델
 
@@ -93,16 +94,16 @@ pub const WELCOME_MARKDOWN_KO: &str = r#"# Graphite에 오신 것을 환영합�
 - `Ctrl + Shift + O`: 목차(Outline) 드로어 토글
 - `F5`: 디스크 파일 새로고침 (외부 수정 시 상단 알림 배너 자동 표시)
 - `F11`: 전체화면 전환
-- `Ctrl + P`: Windows 11 A4 인쇄
+- `Ctrl + P`: Windows 네이티브 인쇄
 
-> Markdown 문서 안에 `<!-- pagebreak -->` 한 줄을 넣으면 A4 레이아웃 모드와 인쇄 시 해당 위치에서 즉시 다음 용지로 넘어갑니다.
+> Markdown 문서 안에 `<!-- pagebreak -->` 한 줄을 넣으면 레이아웃 모드와 인쇄 시 해당 위치에서 즉시 다음 용지로 넘어갑니다.
 
 <!-- pagebreak -->
 
-## 4. A4 페이지 분할 미리보기
+## 4. 용지 레이아웃 페이지 분할 미리보기
 
-이 섹션은 `<!-- pagebreak -->` 지시어로 **두 번째 A4 용지 시트**에 배치되었습니다.  
-상단 모드 토글에서 **`레이아웃 모드 (A4)`** 를 선택하면 실제 A4 용지 비율(`210 × 297 mm`)과 여백을 바로 확인할 수 있습니다.
+이 섹션은 `<!-- pagebreak -->` 지시어로 **두 번째 용지 시트**에 배치되었습니다.  
+상단 모드 토글에서 **`레이아웃 (A4)`** 를 선택하면 기본 A4 용지 비율(`210 × 297 mm`)과 여백을 확인할 수 있으며, **옵션(`Ctrl + ,`)**에서 용지 규격과 상·하·좌·우 여백을 변경할 수 있습니다.
 
 ### 체크리스트 테스트
 
@@ -117,7 +118,7 @@ pub const WELCOME_MARKDOWN_KO: &str = r#"# Graphite에 오신 것을 환영합�
 
 ```rust
 fn main() {
-    println!("Graphite — Modernist Markdown Viewer & A4 Print Studio");
+    println!("Graphite — Modernist Markdown Viewer & Print Studio");
 }
 ```
 "#;
@@ -125,7 +126,7 @@ fn main() {
 /// Built-in English welcome guide.
 pub const WELCOME_MARKDOWN_EN: &str = r#"# Welcome to Graphite
 
-**Graphite** is a **modernist Markdown viewer & A4 print studio** built for Windows 11.  
+**Graphite** is a **Modernist Markdown Viewer & Print Studio**.  
 Open `.md` files from the top toolbar, or drag and drop them directly onto the window.
 
 ---
@@ -135,9 +136,10 @@ Open `.md` files from the top toolbar, or drag and drop them directly onto the w
 | Mode | Behavior | Zoom (`Ctrl + Shift + +/-, Wheel`) |
 | :--- | :--- | :--- |
 | **Notepad Mode** | Continuous rendered Markdown flow inside a fixed reading measure | Font grows larger, **characters per line decrease** |
-| **A4 Layout Mode** | Automatic **210mm × 297mm** A4 sheet pagination | Line & page breaks stay fixed, **paper sheets scale** |
+| **Layout Mode** | Automatic sheet pagination (**A4** default + presets & custom size) | Line & page breaks stay fixed, **paper sheets scale** |
 
 - Both modes share the exact same **6 typography themes** (font family, size, paragraph width, sentence measure, line height).
+- Open **Options (`Ctrl + ,`)** to switch paper presets (**A4, A3, A5, B5, Letter, Legal, Executive**), enter custom **Width × Height (mm)**, and fine-tune **Top / Bottom / Left / Right margins (mm)**.
 - When printing with **Graphite Dark** active, pages automatically convert to crisp **white paper** to save ink (configurable in Options).
 
 ## 2. Safe Read-Only & Explicit Editing Model
@@ -156,16 +158,16 @@ Open `.md` files from the top toolbar, or drag and drop them directly onto the w
 - `Ctrl + Shift + O`: Toggle collapsible outline (`TOC`)
 - `F5`: Reload from disk (automatic banner when modified externally)
 - `F11`: Toggle fullscreen
-- `Ctrl + P`: Native Windows 11 A4 Print
+- `Ctrl + P`: Native Windows Print
 
-> Insert `<!-- pagebreak -->` on its own line to force a clean page break in A4 Layout Mode and printed output.
+> Insert `<!-- pagebreak -->` on its own line to force a clean page break in Layout Mode and printed output.
 
 <!-- pagebreak -->
 
-## 4. A4 Pagination Preview
+## 4. Page Layout & Pagination Preview
 
-This section is placed on the **second A4 sheet** using the `<!-- pagebreak -->` directive.  
-Switch to **`A4 Layout`** above to inspect the exact physical A4 ratio (`210 × 297 mm`) and margins.
+This section is placed on the **second sheet** using the `<!-- pagebreak -->` directive.  
+Switch to **`Layout (A4)`** above to inspect the default A4 ratio (`210 × 297 mm`), or open **Options (`Ctrl + ,`)** to change paper size and 4-side margins.
 
 ### Checklist
 

@@ -29,9 +29,9 @@ fn main() {
         let mut res = winresource::WindowsResource::new();
         res.set_icon(ico_path.to_str().unwrap());
         res.set("ProductName", "Graphite Setup");
-        res.set("FileDescription", "Graphite v1.0.0 Windows 11 Installer");
+        res.set("FileDescription", "Graphite v1.0.1 Windows Installer");
         res.set("CompanyName", "Graphite");
-        res.set("OriginalFilename", "Graphite_Setup_v1.0.0.exe");
+        res.set("OriginalFilename", "Graphite_Setup_v1.0.1.exe");
         res.set("InternalName", "graphite_setup");
         if let Err(err) = res.compile() {
             panic!("failed to embed Windows setup icon resource: {err}");

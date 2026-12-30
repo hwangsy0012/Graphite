@@ -11,4 +11,6 @@ Desktop.ini
 *.pdb
 *.exe
 /verify_out/
+__pycache__/
+*.pyc
 /dist/

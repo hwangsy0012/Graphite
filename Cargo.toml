@@ -4,9 +4,9 @@ default-members = ["."]
 
 [package]
 name = "graphite"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
-description = "Graphite — Modernist Markdown Viewer & A4 Print Studio for Windows 11"
+description = "Graphite — Modernist Markdown Viewer & Print Studio"
 license = "MIT"
 repository = "https://github.com/hwangsy0012/Graphite"
 

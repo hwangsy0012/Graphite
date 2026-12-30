@@ -2,6 +2,23 @@
 
 All notable changes to **Graphite** are documented in this file.
 
+## [1.0.1] — 2026-12-30
+
+**모더니즘 마크다운 뷰어 · 인쇄 스튜디오 / Modernist Markdown Viewer & Print Studio**
+
+### Added
+- **Flexible Paper Size Presets**: Layout Mode and native printing now default to **A4 (`210 × 297 mm`)** and support **A3**, **A5**, **B5 (JIS)**, **US Letter**, **US Legal**, and **Executive** presets inside Options (`Ctrl + ,`).
+- **Custom Paper Dimensions & Orientation Swap**: Specify custom **Width × Height (`80–600 mm`)** directly in Options, with a one-click **`⇄`** button to swap width and height for landscape layouts.
+- **Custom 4-Side Margins**: Toggle between theme default margins and custom **Top / Bottom / Left / Right margins (`0–80 mm`)** with proportional safety clamping so the printable area stays at least `40 mm` on both axes.
+- **Dynamic `@page` & `@media print` Pipeline**: Switching paper presets, custom dimensions, or margins dynamically updates Layout Mode pagination, live preview sheet captions, CSS print variables, and the injected `@page { size: Wmm Hmm; margin: 0; }` rule.
+- **Windows Compatibility Documentation**: Inferred and documented minimum supported Windows version (**Windows 10 64-bit 1803+** with Edge WebView2 Runtime; **Windows 11 64-bit** recommended) in both Korean and English README sections based on PE/import inspection.
+
+### Changed
+- Updated program headline and metadata across `README.md`, `Cargo.toml`, `build.rs`, `installer/`, and built-in welcome guides to **모더니즘 마크다운 뷰어 · 인쇄 스튜디오** / **Modernist Markdown Viewer & Print Studio**.
+- Installer window title and uninstall registry `DisplayVersion` now derive directly from `CARGO_PKG_VERSION`.
+- Added unit tests for paper presets, custom/theme margin clamping, and `v1.0.0` → `v1.0.1` `settings.json` backward compatibility.
+- Extended `tools/verify_ui.py` with fresh Edge temp profiles, `Letter` preset verification, custom `160 × 220 mm` asymmetric margin geometry checks, and custom PDF `/MediaBox` dimension verification.
+
 ## [1.0.0] — 2026-12-30
 
 First production release of **Graphite — Modernist Markdown Viewer & A4 Print Studio** for Windows 11.

@@ -14,9 +14,11 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import socketserver
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -30,7 +32,7 @@ OUT_DIR = PROJECT_ROOT / "verify_out"
 CARGO_LOCAL = PROJECT_ROOT / "cargo-local.ps1"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-EDGE_USER_DATA = OUT_DIR / "edge_profile"
+EDGE_USER_DATA: Path = OUT_DIR / "edge_profile"
 
 
 def run_snapshot(md_rel_path: str) -> dict:
@@ -158,6 +160,9 @@ HARNESS_JS = r"""
     const firstSlotRect = slots[0] ? slots[0].getBoundingClientRect() : { width: 0, height: 0 };
     const firstSheetContent = contents[0] ? contents[0].innerText.slice(0, 120) : '';
     const sheetTexts = contents.map((c) => c.innerText.slice(0, 60));
+    const sheetCs = sheets[0] ? window.getComputedStyle(sheets[0]) : null;
+    const firstCaptionEl = document.querySelector('.sheet-caption');
+    const modeLayoutBtn = document.getElementById('btn-mode-layout');
 
     return {
       pageCount: sheets.length,
@@ -165,6 +170,12 @@ HARNESS_JS = r"""
       slotHeightPx: firstSlotRect.height,
       sheetInnerWidthPx: sheets[0] ? sheets[0].offsetWidth : 0,
       sheetInnerHeightPx: sheets[0] ? sheets[0].offsetHeight : 0,
+      sheetPadTopPx: sheetCs ? parseFloat(sheetCs.paddingTop) || 0 : 0,
+      sheetPadRightPx: sheetCs ? parseFloat(sheetCs.paddingRight) || 0 : 0,
+      sheetPadBottomPx: sheetCs ? parseFloat(sheetCs.paddingBottom) || 0 : 0,
+      sheetPadLeftPx: sheetCs ? parseFloat(sheetCs.paddingLeft) || 0 : 0,
+      firstCaption: firstCaptionEl ? firstCaptionEl.textContent : '',
+      modeLayoutText: modeLayoutBtn ? modeLayoutBtn.textContent : '',
       overflowPages,
       tableHeaders,
       imgCount: imgs.length,
@@ -280,7 +291,10 @@ HARNESS_JS = r"""
       await new Promise((r) => setTimeout(r, 120));
       const modalVisible = !document.getElementById('options-modal').classList.contains('hidden');
       const secCount = document.querySelectorAll('#options-modal .opt-section').length;
-      emitReport({ scenario, modalVisible, secCount, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, editionText: document.getElementById('opt-edition-pill').textContent });
+      const paperPresetVisible = document.getElementById('opt-paper-preset').getBoundingClientRect().width > 0;
+      const paperWidthVisible = document.getElementById('opt-paper-width').getBoundingClientRect().width > 0;
+      const marginTopVisible = document.getElementById('opt-margin-top').getBoundingClientRect().width > 0;
+      emitReport({ scenario, modalVisible, secCount, paperPresetVisible, paperWidthVisible, marginTopVisible, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, editionText: document.getElementById('opt-edition-pill').textContent });
     } else if (scenario === 'options_en') {
       snap.view_mode = 'layout_a4';
       snap.resolved_lang = 'en';
@@ -303,7 +317,33 @@ HARNESS_JS = r"""
       await new Promise((r) => setTimeout(r, 120));
       const modalVisible = !document.getElementById('options-modal').classList.contains('hidden');
       const secCount = document.querySelectorAll('#options-modal .opt-section').length;
-      emitReport({ scenario, modalVisible, secCount, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, modeNotepadText: document.getElementById('btn-mode-notepad').textContent, statusText: document.getElementById('status-mode-pill').textContent, optTitle: document.getElementById('opt-modal-title').textContent });
+      const paperPresetVisible = document.getElementById('opt-paper-preset').getBoundingClientRect().width > 0;
+      const paperWidthVisible = document.getElementById('opt-paper-width').getBoundingClientRect().width > 0;
+      const marginTopVisible = document.getElementById('opt-margin-top').getBoundingClientRect().width > 0;
+      emitReport({ scenario, modalVisible, secCount, paperPresetVisible, paperWidthVisible, marginTopVisible, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, modeNotepadText: document.getElementById('btn-mode-notepad').textContent, statusText: document.getElementById('status-mode-pill').textContent, optTitle: document.getElementById('opt-modal-title').textContent });
+    } else if (scenario === 'letter_preset') {
+      snap.view_mode = 'layout_a4';
+      snap.active_tab.zoom_percent = 100;
+      snap.settings.paper_preset = 'letter';
+      snap.settings.paper_width_mm = 215.9;
+      snap.settings.paper_height_mm = 279.4;
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      emitReport({ scenario, a4: measureA4Sheets() });
+    } else if (scenario === 'custom_paper_margins') {
+      snap.view_mode = 'layout_a4';
+      snap.active_tab.zoom_percent = 100;
+      snap.settings.paper_preset = 'custom';
+      snap.settings.paper_width_mm = 160;
+      snap.settings.paper_height_mm = 220;
+      snap.settings.use_custom_margins = true;
+      snap.settings.margin_top_mm = 30;
+      snap.settings.margin_bottom_mm = 15;
+      snap.settings.margin_left_mm = 25;
+      snap.settings.margin_right_mm = 10;
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      emitReport({ scenario, a4: measureA4Sheets() });
     } else {
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
@@ -442,9 +482,19 @@ def edge_print_pdf(url: str, out_pdf: Path):
         raise RuntimeError(f"Edge print-to-pdf failed: {proc.stderr}")
 
 
+def parse_pdf_mediabox(pdf_path: Path) -> tuple[float, float] | None:
+    data = pdf_path.read_bytes()
+    m = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]", data)
+    if not m:
+        return None
+    return (float(m.group(1)), float(m.group(2)))
+
+
 def main() -> int:
+    global EDGE_USER_DATA
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    EDGE_USER_DATA.mkdir(parents=True, exist_ok=True)
+    tmp_profile = Path(tempfile.mkdtemp(prefix="graphite_edge_"))
+    EDGE_USER_DATA = tmp_profile
 
     print("[verify_ui] Exporting exact Rust UiSnapshot JSONs...")
     guide_snap = run_snapshot("samples/01_graphite_guide.md")
@@ -478,6 +528,8 @@ def main() -> int:
             ("guide", "toc_and_search", "09_toc_and_search.png"),
             ("guide", "options_ko", "11_options_ko.png"),
             ("guide", "options_en", "12_options_en.png"),
+            ("guide", "letter_preset", "13_letter_preset.png"),
+            ("guide", "custom_paper_margins", "14_custom_paper_margins.png"),
         ]
 
         for doc_key, sc_name, png_name in scenarios:
@@ -492,6 +544,12 @@ def main() -> int:
         pdf_path = OUT_DIR / "10_print_dark_to_white.pdf"
         print("[verify_ui] Generating real A4 Print PDF from Graphite Dark theme ...")
         edge_print_pdf(pdf_url, pdf_path)
+
+        # Print-to-PDF from custom 160x220mm paper to verify dynamic @page size
+        custom_pdf_url = f"http://127.0.0.1:{port}/scenario/guide/custom_paper_margins"
+        custom_pdf_path = OUT_DIR / "15_print_custom_160x220.pdf"
+        print("[verify_ui] Generating real Custom 160x220mm Print PDF ...")
+        edge_print_pdf(custom_pdf_url, custom_pdf_path)
 
         # ================= Assertions =================
         n100 = reports["notepad_100"]["notepad"]
@@ -548,15 +606,62 @@ def main() -> int:
         oen = reports["options_en"]
         print(f"  [Options KO] visible={oko['modalVisible']} sections={oko['secCount']} btn={oko['optBtnText']} edition={oko['editionText']}")
         print(f"  [Options EN] visible={oen['modalVisible']} sections={oen['secCount']} btn={oen['optBtnText']} title={oen['optTitle']} edit={oen['editBtnText']} status={oen['statusText']}")
-        if not (oko["modalVisible"] and oko["secCount"] == 4 and oko["optBtnText"] == "옵션" and oko["editionText"] == "포터블 모드"):
+        if not (oko["modalVisible"] and oko["secCount"] == 4 and oko["optBtnText"] == "옵션" and oko["editionText"] == "포터블 모드" and oko["paperPresetVisible"] and oko["paperWidthVisible"] and oko["marginTopVisible"]):
             failures.append(f"Options KO check failed: {oko}")
-        if not (oen["modalVisible"] and oen["secCount"] == 4 and oen["optBtnText"] == "Options" and oen["optTitle"] == "Options" and oen["editBtnText"] == "Edit Mode" and oen["statusText"] == "Read-Only"):
+        if not (oen["modalVisible"] and oen["secCount"] == 4 and oen["optBtnText"] == "Options" and oen["optTitle"] == "Options" and oen["editBtnText"] == "Edit Mode" and oen["statusText"] == "Read-Only" and oen["paperPresetVisible"] and oen["paperWidthVisible"] and oen["marginTopVisible"]):
             failures.append(f"Options EN check failed: {oen}")
+
+        px_per_mm = 96.0 / 25.4
+        lp = reports["letter_preset"]["a4"]
+        exp_lw, exp_lh = 215.9 * px_per_mm, 279.4 * px_per_mm
+        print(f"  [Letter Preset] {lp['sheetInnerWidthPx']}x{lp['sheetInnerHeightPx']}px (exp {exp_lw:.1f}x{exp_lh:.1f}px) caption='{lp['firstCaption']}' overflows={lp['overflowPages']}")
+        if abs(lp["sheetInnerWidthPx"] - exp_lw) > 3.0 or abs(lp["sheetInnerHeightPx"] - exp_lh) > 3.0:
+            failures.append(f"Letter sheet size mismatch: got {lp['sheetInnerWidthPx']}x{lp['sheetInnerHeightPx']}, expected {exp_lw:.1f}x{exp_lh:.1f}")
+        if "Letter (215.9×279.4 mm)" not in lp["firstCaption"]:
+            failures.append(f"Letter caption mismatch: {lp['firstCaption']}")
+        if lp["overflowPages"]:
+            failures.append(f"Letter preset has page overflow: {lp['overflowPages']}")
+
+        cm = reports["custom_paper_margins"]["a4"]
+        exp_cw, exp_ch = 160.0 * px_per_mm, 220.0 * px_per_mm
+        exp_pt, exp_pr, exp_pb, exp_pl = 30.0 * px_per_mm, 10.0 * px_per_mm, 15.0 * px_per_mm, 25.0 * px_per_mm
+        print(
+            f"  [Custom 160x220] {cm['sheetInnerWidthPx']}x{cm['sheetInnerHeightPx']}px "
+            f"(exp {exp_cw:.1f}x{exp_ch:.1f}px) "
+            f"pad=({cm['sheetPadTopPx']:.1f},{cm['sheetPadRightPx']:.1f},{cm['sheetPadBottomPx']:.1f},{cm['sheetPadLeftPx']:.1f}) "
+            f"exp=({exp_pt:.1f},{exp_pr:.1f},{exp_pb:.1f},{exp_pl:.1f}) "
+            f"caption='{cm['firstCaption']}' overflows={cm['overflowPages']}"
+        )
+        if abs(cm["sheetInnerWidthPx"] - exp_cw) > 3.0 or abs(cm["sheetInnerHeightPx"] - exp_ch) > 3.0:
+            failures.append(f"Custom sheet size mismatch: got {cm['sheetInnerWidthPx']}x{cm['sheetInnerHeightPx']}, expected {exp_cw:.1f}x{exp_ch:.1f}")
+        if (
+            abs(cm["sheetPadTopPx"] - exp_pt) > 2.0
+            or abs(cm["sheetPadRightPx"] - exp_pr) > 2.0
+            or abs(cm["sheetPadBottomPx"] - exp_pb) > 2.0
+            or abs(cm["sheetPadLeftPx"] - exp_pl) > 2.0
+        ):
+            failures.append(
+                f"Custom padding mismatch: got ({cm['sheetPadTopPx']:.1f},{cm['sheetPadRightPx']:.1f},{cm['sheetPadBottomPx']:.1f},{cm['sheetPadLeftPx']:.1f})"
+            )
+        if "160×220 mm" not in cm["firstCaption"]:
+            failures.append(f"Custom caption mismatch: {cm['firstCaption']}")
+        if cm["overflowPages"]:
+            failures.append(f"Custom paper has page overflow: {cm['overflowPages']}")
 
         pdf_size = pdf_path.stat().st_size
         print(f"  [Print PDF] {pdf_path.name} ({pdf_size:,} bytes)")
         if pdf_size < 10_000:
             failures.append(f"Printed PDF unexpectedly tiny: {pdf_size} bytes")
+
+        custom_pdf_size = custom_pdf_path.stat().st_size
+        mbox = parse_pdf_mediabox(custom_pdf_path)
+        exp_w_pt = 160.0 * 72.0 / 25.4
+        exp_h_pt = 220.0 * 72.0 / 25.4
+        print(f"  [Custom PDF] {custom_pdf_path.name} ({custom_pdf_size:,} bytes) MediaBox={mbox} (exp {exp_w_pt:.1f}x{exp_h_pt:.1f} pt)")
+        if custom_pdf_size < 10_000:
+            failures.append(f"Custom PDF unexpectedly tiny: {custom_pdf_size} bytes")
+        if not mbox or abs(mbox[0] - exp_w_pt) > 3.0 or abs(mbox[1] - exp_h_pt) > 3.0:
+            failures.append(f"Custom PDF MediaBox mismatch: got {mbox}, expected {exp_w_pt:.1f}x{exp_h_pt:.1f} pt")
 
         (OUT_DIR / "reports.json").write_text(json.dumps(reports, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -570,6 +675,7 @@ def main() -> int:
         return 0
     finally:
         httpd.shutdown()
+        shutil.rmtree(tmp_profile, ignore_errors=True)
 
 
 if __name__ == "__main__":

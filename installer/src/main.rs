@@ -88,7 +88,7 @@ fn create_shortcut(lnk_path: &Path, target: &Path, icon: &Path, work_dir: &Path)
          $sc.TargetPath = '{}'; \
          $sc.WorkingDirectory = '{}'; \
          $sc.IconLocation = '{},0'; \
-         $sc.Description = 'Graphite — Modernist Markdown Viewer & A4 Print Studio'; \
+         $sc.Description = 'Graphite — Modernist Markdown Viewer & Print Studio'; \
          $sc.Save()",
         ps_escape(lnk_path),
         ps_escape(target),
@@ -188,7 +188,7 @@ fn register_uninstall_entry(install_dir: &Path, ico_path: &Path, uninst_path: &P
 
     let entries: &[(&str, &str, &str)] = &[
         ("DisplayName", "REG_SZ", "Graphite"),
-        ("DisplayVersion", "REG_SZ", "1.0.0"),
+        ("DisplayVersion", "REG_SZ", env!("CARGO_PKG_VERSION")),
         ("Publisher", "REG_SZ", "Graphite"),
         ("DisplayIcon", "REG_SZ", &ico_str),
         ("InstallLocation", "REG_SZ", &dir_str),
@@ -411,16 +411,16 @@ fn main() {
     let lang = detect_system_lang().to_string();
     let mode = if is_uninstall { "uninstall" } else { "install" }.to_string();
     let title = if is_uninstall {
-        "Graphite v1.0.0 — Uninstall"
+        format!("Graphite v{} — Uninstall", env!("CARGO_PKG_VERSION"))
     } else {
-        "Graphite v1.0.0 — Setup"
+        format!("Graphite v{} — Setup", env!("CARGO_PKG_VERSION"))
     };
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
-        .with_title(title)
+        .with_title(&title)
         .with_inner_size(LogicalSize::new(560.0, 440.0))
         .with_resizable(false)
         .with_window_icon(load_window_icon())

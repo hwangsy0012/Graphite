@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Graphite — Modernist Markdown Viewer & A4 Print Studio Stylesheet
-   Shared typography tokens drive BOTH Notepad Mode and A4 Layout Mode.
+   Graphite — Modernist Markdown Viewer & Print Studio Stylesheet
+   Shared typography tokens drive BOTH Notepad Mode and Layout Mode.
    ========================================================================== */
 
 :root {
@@ -20,9 +20,6 @@
   --theme-code-font: 'Cascadia Mono', 'Consolas', 'Malgun Gothic', monospace;
   --theme-font-size-pt: 11pt;
   --theme-notepad-width: 86%;
-  --theme-a4-margin-top: 20mm;
-  --theme-a4-margin-bottom: 20mm;
-  --theme-a4-margin-x: 20mm;
   --theme-sentence-max: 72ch;
   --theme-sentence-max-px: 640px;
   --theme-line-height: 1.68;
@@ -43,9 +40,13 @@
   --notepad-zoom: 1;
   --sheet-scale: 1;
 
-  /* Physical A4 Dimensions */
-  --a4-width: 210mm;
-  --a4-height: 297mm;
+  /* Physical Paper Dimensions & 4-Side Margins (overridden dynamically from Options) */
+  --page-width: 210mm;
+  --page-height: 297mm;
+  --page-margin-top: 20mm;
+  --page-margin-right: 20mm;
+  --page-margin-bottom: 20mm;
+  --page-margin-left: 20mm;
 }
 
 *,
@@ -783,7 +784,7 @@ body[data-edit="editing"] #editor-view {
 }
 
 .notepad-article .graphite-pagebreak::after {
-  content: '페이지 나눔 (A4 인쇄 시 다음 용지)';
+  content: '페이지 나눔 (인쇄 시 다음 용지)';
   position: absolute;
   top: -0.75em;
   left: 50%;
@@ -825,18 +826,18 @@ body[data-dark="true"] .layout-view {
 .a4-sheet-slot {
   position: relative;
   flex-shrink: 0;
-  width: calc(var(--a4-width) * var(--sheet-scale));
-  height: calc(var(--a4-height) * var(--sheet-scale));
+  width: calc(var(--page-width) * var(--sheet-scale));
+  height: calc(var(--page-height) * var(--sheet-scale));
 }
 
-/* Actual A4 sheet keeps internal typography pinned at scale 1.0 */
+/* Actual page sheet keeps internal typography pinned at scale 1.0 */
 .a4-sheet {
   position: absolute;
   top: 0;
   left: 0;
-  width: var(--a4-width);
-  height: var(--a4-height);
-  padding: var(--theme-a4-margin-top) var(--theme-a4-margin-x) var(--theme-a4-margin-bottom);
+  width: var(--page-width);
+  height: var(--page-height);
+  padding: var(--page-margin-top) var(--page-margin-right) var(--page-margin-bottom) var(--page-margin-left);
   background: var(--theme-paper-bg);
   color: var(--theme-text);
   border: 1px solid rgba(15, 23, 42, 0.08);
@@ -896,7 +897,7 @@ body[data-dark="true"] .a4-sheet {
   visibility: hidden;
   pointer-events: none;
   z-index: -1;
-  width: calc(var(--a4-width) - (var(--theme-a4-margin-x) * 2));
+  width: calc(var(--page-width) - var(--page-margin-left) - var(--page-margin-right));
   padding: 0;
   margin: 0;
 }
@@ -1095,7 +1096,7 @@ body[data-dark="true"] .a4-sheet {
 .md-content img {
   display: block;
   max-width: 100%;
-  max-height: calc(var(--a4-height) - var(--theme-a4-margin-top) - var(--theme-a4-margin-bottom) - 22mm);
+  max-height: max(24mm, calc(var(--page-height) - var(--page-margin-top) - var(--page-margin-bottom) - 22mm));
   height: auto;
   width: auto;
   margin: 0.9em auto;
@@ -1306,8 +1307,8 @@ body[data-editor-wrap="false"] .editor-textarea {
 }
 
 .options-dialog {
-  width: min(640px, 100%);
-  max-height: min(86vh, 760px);
+  width: min(680px, 100%);
+  max-height: min(88vh, 800px);
   display: flex;
   flex-direction: column;
   background: #171b24;
@@ -1548,6 +1549,114 @@ body[data-editor-wrap="false"] .editor-textarea {
   color: #f8fafc;
 }
 
+/* Paper dimensions & 4-side margin controls */
+.opt-dim-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.opt-dim-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.opt-mini-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--chrome-muted);
+  white-space: nowrap;
+}
+
+.opt-num-input {
+  width: 68px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid #353e54;
+  border-radius: 6px;
+  background: #12161e;
+  color: #f8fafc;
+  font-family: 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 12px;
+  text-align: right;
+  outline: none;
+}
+
+.opt-num-input:focus {
+  border-color: var(--chrome-accent);
+}
+
+.opt-dim-sep {
+  font-size: 12px;
+  color: var(--chrome-muted);
+}
+
+.opt-dim-unit,
+.opt-unit {
+  font-family: 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 10.5px;
+  color: var(--chrome-muted);
+}
+
+.opt-swap-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #353e54;
+  border-radius: 6px;
+  background: #1a202c;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.opt-swap-btn:hover {
+  background: var(--chrome-hover);
+  border-color: var(--chrome-accent);
+  color: #ffffff;
+}
+
+.opt-margins-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 0 8px;
+  transition: opacity 0.15s ease;
+}
+
+.opt-margins-grid.is-theme-default {
+  opacity: 0.72;
+}
+
+.opt-margin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 9px;
+  border-radius: 7px;
+  border: 1px solid #2c3447;
+  background: #151922;
+}
+
+.opt-margin-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.opt-margin-input-wrap .opt-num-input {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  font-size: 11.5px;
+}
+
 /* Crisp custom pill toggle switch */
 .opt-switch {
   appearance: none;
@@ -1730,8 +1839,8 @@ body[data-editor-wrap="false"] .editor-textarea {
   }
 
   .a4-sheet-slot {
-    width: 210mm !important;
-    height: 297mm !important;
+    width: var(--page-width) !important;
+    height: var(--page-height) !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -1739,8 +1848,8 @@ body[data-editor-wrap="false"] .editor-textarea {
   .a4-sheet {
     position: relative !important;
     transform: none !important;
-    width: 210mm !important;
-    height: 297mm !important;
+    width: var(--page-width) !important;
+    height: var(--page-height) !important;
     border: none !important;
     box-shadow: none !important;
     margin: 0 !important;

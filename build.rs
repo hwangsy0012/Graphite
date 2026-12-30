@@ -7,7 +7,7 @@ fn main() {
         res.set("ProductName", "Graphite");
         res.set(
             "FileDescription",
-            "Graphite — Modernist Markdown Viewer & A4 Print Studio",
+            "Graphite — Modernist Markdown Viewer & Print Studio",
         );
         res.set("CompanyName", "Graphite");
         res.set("OriginalFilename", "graphite.exe");

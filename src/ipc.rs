@@ -88,6 +88,7 @@ mod tests {
             r#"{"type":"poll_external_changes"}"#,
             r#"{"type":"open_external_url","url":"https://github.com/hwangsy0012/Graphite"}"#,
             r#"{"type":"update_settings","settings":{"language":"en","default_view_mode":"layout_a4"}}"#,
+            r#"{"type":"update_settings","settings":{"paper_preset":"letter","use_custom_margins":true,"margin_top_mm":18.5,"margin_bottom_mm":22.0,"margin_left_mm":15.0,"margin_right_mm":15.0}}"#,
             r#"{"type":"reset_settings"}"#,
         ];
 

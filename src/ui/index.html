@@ -11,7 +11,7 @@
   <header class="app-chrome no-print">
     <!-- Row 1: Tab Strip -->
     <div class="tab-bar" role="tablist" aria-label="Open document tabs">
-      <div class="brand-mark" title="Graphite — Modernist Markdown Viewer & A4 Print Studio">
+      <div class="brand-mark" title="Graphite — Modernist Markdown Viewer & Print Studio">
         <img src="/graphite.svg" alt="Graphite" class="brand-icon" />
         <span class="brand-name">Graphite</span>
       </div>
@@ -34,8 +34,8 @@
         <button id="btn-reload" class="tool-btn" title="파일 새로고침 (F5)">
           <span class="btn-glyph">↻</span><span id="lbl-reload">새로고침</span>
         </button>
-        <button id="btn-print" class="tool-btn" title="A4 프린터 인쇄 (Ctrl+P)">
-          <span id="lbl-print">인쇄 (A4)</span>
+        <button id="btn-print" class="tool-btn" title="인쇄 (Ctrl+P)">
+          <span id="lbl-print">인쇄</span>
         </button>
       </div>
 
@@ -149,7 +149,7 @@
         <div class="options-title-wrap">
           <span class="options-gear">⚙</span>
           <h2 id="opt-modal-title" class="options-title">옵션</h2>
-          <span id="opt-version-badge" class="options-version">v1.0.0</span>
+          <span id="opt-version-badge" class="options-version">v1.0.1</span>
         </div>
         <button id="btn-options-close" class="options-close-btn" aria-label="Close options">×</button>
       </div>
@@ -226,14 +226,90 @@
           </label>
         </section>
 
-        <!-- Section 3: A4 Layout & Printing -->
+        <!-- Section 3: Paper Layout & Printing -->
         <section class="opt-section">
-          <h3 id="opt-sec-print" class="opt-section-title">A4 레이아웃 및 인쇄</h3>
+          <h3 id="opt-sec-print" class="opt-section-title">용지 레이아웃 및 인쇄</h3>
+
+          <div class="opt-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-paper-preset" class="opt-label">용지 크기</div>
+              <div id="opt-sub-paper-preset" class="opt-sub">기본값은 A4이며 자주 쓰는 규격과 사용자 지정을 지원합니다</div>
+            </div>
+            <select id="opt-paper-preset" class="opt-select">
+              <option value="a4">A4 (210 × 297 mm)</option>
+              <option value="a3">A3 (297 × 420 mm)</option>
+              <option value="a5">A5 (148 × 210 mm)</option>
+              <option value="b5">B5 JIS (182 × 257 mm)</option>
+              <option value="letter">US Letter (215.9 × 279.4 mm)</option>
+              <option value="legal">US Legal (215.9 × 355.6 mm)</option>
+              <option value="executive">Executive (184.2 × 266.7 mm)</option>
+              <option value="custom">사용자 지정 (Custom)</option>
+            </select>
+          </div>
+
+          <div class="opt-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-paper-dim" class="opt-label">용지 가로 × 세로 (mm)</div>
+              <div id="opt-sub-paper-dim" class="opt-sub">직접 변경 시 사용자 지정 크기로 전환 (80–600 mm)</div>
+            </div>
+            <div class="opt-dim-group">
+              <label class="opt-dim-field">
+                <span id="opt-lbl-paper-w" class="opt-mini-lbl">가로</span>
+                <input id="opt-paper-width" class="opt-num-input" type="number" min="80" max="600" step="0.5" value="210" />
+              </label>
+              <span class="opt-dim-sep">×</span>
+              <label class="opt-dim-field">
+                <span id="opt-lbl-paper-h" class="opt-mini-lbl">세로</span>
+                <input id="opt-paper-height" class="opt-num-input" type="number" min="80" max="600" step="0.5" value="297" />
+              </label>
+              <span class="opt-dim-unit">mm</span>
+              <button type="button" id="btn-paper-swap" class="opt-swap-btn" title="가로/세로 바꾸기">⇄</button>
+            </div>
+          </div>
 
           <label class="opt-row opt-toggle-row">
             <div class="opt-row-text">
-              <div id="opt-lbl-page-numbers" class="opt-label">A4 페이지 번호 표시</div>
-              <div id="opt-sub-page-numbers" class="opt-sub">각 A4 용지 하단에 1 / N 페이지 번호를 표시합니다</div>
+              <div id="opt-lbl-custom-margins" class="opt-label">사용자 지정 여백 사용</div>
+              <div id="opt-sub-custom-margins" class="opt-sub">끄면 선택한 표시 테마의 기본 인쇄 여백을 사용합니다</div>
+            </div>
+            <input id="opt-custom-margins" type="checkbox" class="opt-switch" />
+          </label>
+
+          <div id="opt-margins-grid" class="opt-margins-grid is-theme-default">
+            <label class="opt-margin-field">
+              <span id="opt-lbl-m-top" class="opt-mini-lbl">상 (Top)</span>
+              <div class="opt-margin-input-wrap">
+                <input id="opt-margin-top" class="opt-num-input" type="number" min="0" max="80" step="0.5" value="20" />
+                <span class="opt-unit">mm</span>
+              </div>
+            </label>
+            <label class="opt-margin-field">
+              <span id="opt-lbl-m-bottom" class="opt-mini-lbl">하 (Bottom)</span>
+              <div class="opt-margin-input-wrap">
+                <input id="opt-margin-bottom" class="opt-num-input" type="number" min="0" max="80" step="0.5" value="20" />
+                <span class="opt-unit">mm</span>
+              </div>
+            </label>
+            <label class="opt-margin-field">
+              <span id="opt-lbl-m-left" class="opt-mini-lbl">좌 (Left)</span>
+              <div class="opt-margin-input-wrap">
+                <input id="opt-margin-left" class="opt-num-input" type="number" min="0" max="80" step="0.5" value="20" />
+                <span class="opt-unit">mm</span>
+              </div>
+            </label>
+            <label class="opt-margin-field">
+              <span id="opt-lbl-m-right" class="opt-mini-lbl">우 (Right)</span>
+              <div class="opt-margin-input-wrap">
+                <input id="opt-margin-right" class="opt-num-input" type="number" min="0" max="80" step="0.5" value="20" />
+                <span class="opt-unit">mm</span>
+              </div>
+            </label>
+          </div>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-page-numbers" class="opt-label">페이지 번호 표시</div>
+              <div id="opt-sub-page-numbers" class="opt-sub">각 용지 하단에 1 / N 페이지 번호를 표시합니다</div>
             </div>
             <input id="opt-page-numbers" type="checkbox" class="opt-switch" />
           </label>

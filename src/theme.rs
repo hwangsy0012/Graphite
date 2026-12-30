@@ -48,11 +48,11 @@ impl ThemePreset {
             let (name, desc) = match self.id.as_str() {
                 "standard" => (
                     "Standard Document (Default)",
-                    "Balanced modern readability with standard A4 print margins",
+                    "Balanced modern readability with standard print margins",
                 ),
                 "wide-notepad" => (
                     "Wide Notepad",
-                    "Higher information density with wider canvas and tighter A4 margins",
+                    "Higher information density with wider canvas and tighter print margins",
                 ),
                 "report-serif" => (
                     "Report Serif",
@@ -90,7 +90,7 @@ impl ThemeRegistry {
             ThemePreset {
                 id: "standard".into(),
                 name: "표준 문서 (기본)".into(),
-                description: "균형 잡힌 현대적 문서 가독성과 A4 인쇄 표준 여백".into(),
+                description: "균형 잡힌 현대적 문서 가독성과 표준 인쇄 여백".into(),
                 is_dark: false,
                 font_family: "'Malgun Gothic', 'Segoe UI', system-ui, sans-serif".into(),
                 code_font_family: "'Cascadia Mono', 'Consolas', 'Malgun Gothic', monospace".into(),
@@ -116,7 +116,7 @@ impl ThemeRegistry {
             ThemePreset {
                 id: "wide-notepad".into(),
                 name: "메모장 와이드".into(),
-                description: "넓은 화면과 좁은 A4 여백으로 정보 밀도를 높인 실무형".into(),
+                description: "넓은 화면과 좁은 인쇄 여백으로 정보 밀도를 높인 실무형".into(),
                 is_dark: false,
                 font_family: "'Malgun Gothic', 'Segoe UI', sans-serif".into(),
                 code_font_family: "'Cascadia Mono', 'Consolas', monospace".into(),

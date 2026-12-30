@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Graphite — Embedded UI Controller (v1.0.0)
-   Handles: IPC, Live KO/EN i18n, Options Modal, Shared Themes,
-            Intelligent A4 Pagination, Dual-Shortcut Zoom, Ctrl+F Search,
-            Collapsible TOC, F5 Polling, Edit Draft Sync, Print
+   Graphite — Embedded UI Controller (v1.0.1)
+   Handles: IPC, Live KO/EN i18n, Options Modal, Paper Presets & Margins,
+            Shared Themes, Intelligent Pagination, Dual-Shortcut Zoom,
+            Ctrl+F Search, Collapsible TOC, F5 Polling, Edit Draft Sync, Print
    ========================================================================== */
 (function () {
   'use strict';
@@ -10,6 +10,23 @@
   const ZOOM_MIN = 40;
   const ZOOM_MAX = 300;
   const ZOOM_STEP = 10;
+
+  const PAPER_MIN_MM = 80;
+  const PAPER_MAX_MM = 600;
+  const MARGIN_MIN_MM = 0;
+  const MARGIN_MAX_MM = 80;
+  const MIN_PRINTABLE_MM = 40;
+
+  const PAPER_PRESETS = {
+    a4: { w: 210, h: 297, shortKo: 'A4', shortEn: 'A4', labelKo: 'A4 (210 × 297 mm)', labelEn: 'A4 (210 × 297 mm)' },
+    a3: { w: 297, h: 420, shortKo: 'A3', shortEn: 'A3', labelKo: 'A3 (297 × 420 mm)', labelEn: 'A3 (297 × 420 mm)' },
+    a5: { w: 148, h: 210, shortKo: 'A5', shortEn: 'A5', labelKo: 'A5 (148 × 210 mm)', labelEn: 'A5 (148 × 210 mm)' },
+    b5: { w: 182, h: 257, shortKo: 'B5', shortEn: 'B5', labelKo: 'B5 JIS (182 × 257 mm)', labelEn: 'B5 JIS (182 × 257 mm)' },
+    letter: { w: 215.9, h: 279.4, shortKo: 'Letter', shortEn: 'Letter', labelKo: 'US Letter (215.9 × 279.4 mm)', labelEn: 'US Letter (215.9 × 279.4 mm)' },
+    legal: { w: 215.9, h: 355.6, shortKo: 'Legal', shortEn: 'Legal', labelKo: 'US Legal (215.9 × 355.6 mm)', labelEn: 'US Legal (215.9 × 355.6 mm)' },
+    executive: { w: 184.2, h: 266.7, shortKo: 'Executive', shortEn: 'Executive', labelKo: 'Executive (184.2 × 266.7 mm)', labelEn: 'Executive (184.2 × 266.7 mm)' },
+    custom: { w: null, h: null, shortKo: '사용자 지정', shortEn: 'Custom', labelKo: '사용자 지정 (Custom)', labelEn: 'Custom' },
+  };
 
   const I18N = {
     ko: {
@@ -29,12 +46,12 @@
       openTitle: 'Markdown 파일 열기 (Ctrl+O)',
       reload: '새로고침',
       reloadTitle: '파일 새로고침 (F5)',
-      print: '인쇄 (A4)',
-      printTitle: 'A4 프린터 인쇄 (Ctrl+P)',
+      print: '인쇄',
+      printTitle: (paper) => `프린터 인쇄 — ${paper} (Ctrl+P)`,
       modeNotepad: '메모장 모드',
       modeNotepadTitle: '메모장 모드 (연속 리플로우)',
-      modeLayout: '레이아웃 모드 (A4)',
-      modeLayoutTitle: '레이아웃 모드 (A4 210×297mm)',
+      modeLayout: (short) => `레이아웃 (${short})`,
+      modeLayoutTitle: (short, w, h) => `레이아웃 모드 (${short} ${w}×${h} mm)`,
       theme: '테마',
       themeTitle: '메모장·레이아웃 공유 테마',
       zoomTitle: 'Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)',
@@ -66,7 +83,7 @@
       statusEditing: '편집 중',
       statusEditingDirty: '편집 중 · 미저장',
       statusBuiltinSuffix: ' (내장/새 문서)',
-      statusA4: (n) => `A4 레이아웃 · ${n} 페이지`,
+      statusLayout: (short, n) => `레이아웃 (${short}) · ${n} 페이지`,
       statusNotepad: '메모장 모드',
       statusHint: 'Ctrl+Shift+휠/± 배율 · Ctrl+F 검색 · F5 새로고침 · Ctrl+, 옵션',
       toastPrintUnsaved: '편집 중인 변경 사항은 저장 후 인쇄에 반영됩니다. 저장된 원본을 인쇄합니다.',
@@ -80,16 +97,29 @@
       optLblDefaultMode: '기본 열람 모드',
       optSubDefaultMode: '시작 시 적용할 기본 문서 표시 방식',
       optLblTheme: '기본 표시 테마',
-      optSubTheme: '메모장 모드와 A4 레이아웃 모드에 동일하게 적용',
+      optSubTheme: '메모장 모드와 레이아웃 모드에 동일하게 적용',
       optLblZoom: '기본 배율',
       optSubZoom: '새 문서 열기 시 적용할 기본 배율 (40% ~ 300%)',
       optLblTocStartup: '시작 시 목차(Outline) 패널 자동 열기',
       optSubTocStartup: '프로그램을 열 때 왼쪽 목차 드로어를 펼쳐 둡니다',
       optLblCtrlZoom: 'Shift 없이 Ctrl + (±, 휠) 배율 조절 허용',
       optSubCtrlZoom: '끄면 Ctrl + Shift + (±, 휠) 단축키만 동작합니다',
-      optSecPrint: 'A4 레이아웃 및 인쇄',
-      optLblPageNumbers: 'A4 페이지 번호 표시',
-      optSubPageNumbers: '각 A4 용지 하단에 1 / N 페이지 번호를 표시합니다',
+      optSecPrint: '용지 레이아웃 및 인쇄',
+      optLblPaperPreset: '용지 크기',
+      optSubPaperPreset: '기본값은 A4이며 자주 쓰는 규격과 사용자 지정을 지원합니다',
+      optLblPaperDim: '용지 가로 × 세로 (mm)',
+      optSubPaperDim: '직접 변경 시 사용자 지정 크기로 전환 (80–600 mm)',
+      optLblPaperW: '가로',
+      optLblPaperH: '세로',
+      optSwapTitle: '가로/세로 방향 바꾸기',
+      optLblCustomMargins: '사용자 지정 여백 사용',
+      optSubCustomMargins: '끄면 선택한 표시 테마의 기본 인쇄 여백을 사용합니다',
+      optLblMTop: '상 (Top)',
+      optLblMBottom: '하 (Bottom)',
+      optLblMLeft: '좌 (Left)',
+      optLblMRight: '우 (Right)',
+      optLblPageNumbers: '페이지 번호 표시',
+      optSubPageNumbers: '각 용지 하단에 1 / N 페이지 번호를 표시합니다',
       optLblPrintWhite: '다크 테마 인쇄 시 자동 백색 용지 변환',
       optSubPrintWhite: '잉크 절약을 위해 인쇄 시 흰 배경과 검은 글씨로 전환합니다',
       optLblNotepadPb: '메모장 모드에서 페이지 나눔 구분선 표시',
@@ -127,14 +157,14 @@
       openTitle: 'Open Markdown file(s) (Ctrl+O)',
       reload: 'Reload',
       reloadTitle: 'Reload from disk (F5)',
-      print: 'Print (A4)',
-      printTitle: 'Print A4 document (Ctrl+P)',
+      print: 'Print',
+      printTitle: (paper) => `Print document — ${paper} (Ctrl+P)`,
       modeNotepad: 'Notepad Mode',
       modeNotepadTitle: 'Notepad Mode (continuous reflow)',
-      modeLayout: 'A4 Layout',
-      modeLayoutTitle: 'A4 Print Layout Mode (210×297mm)',
+      modeLayout: (short) => `Layout (${short})`,
+      modeLayoutTitle: (short, w, h) => `Print Layout Mode (${short} ${w}×${h} mm)`,
       theme: 'Theme',
-      themeTitle: 'Shared theme for Notepad and A4 Layout',
+      themeTitle: 'Shared theme for Notepad and Layout Mode',
       zoomTitle: 'Ctrl+Shift+(+/-, Wheel) or Ctrl+(+/-, Wheel)',
       zoomResetTitle: 'Reset zoom to 100% (Ctrl+Shift+0)',
       search: 'Find',
@@ -164,7 +194,7 @@
       statusEditing: 'Editing',
       statusEditingDirty: 'Editing · Unsaved',
       statusBuiltinSuffix: ' (Built-in / Untitled)',
-      statusA4: (n) => `A4 Layout · ${n} ${n === 1 ? 'page' : 'pages'}`,
+      statusLayout: (short, n) => `Layout (${short}) · ${n} ${n === 1 ? 'page' : 'pages'}`,
       statusNotepad: 'Notepad Mode',
       statusHint: 'Ctrl+Shift+Wheel/± Zoom · Ctrl+F Find · F5 Reload · Ctrl+, Options',
       toastPrintUnsaved: 'Unsaved edits are not printed until saved. Printing the saved file.',
@@ -178,16 +208,29 @@
       optLblDefaultMode: 'Default View Mode',
       optSubDefaultMode: 'Document layout used when launching Graphite',
       optLblTheme: 'Default Theme',
-      optSubTheme: 'Shared identically by Notepad Mode and A4 Layout Mode',
+      optSubTheme: 'Shared identically by Notepad Mode and Layout Mode',
       optLblZoom: 'Default Zoom',
       optSubZoom: 'Initial zoom applied to newly opened documents (40% – 300%)',
       optLblTocStartup: 'Open Outline (TOC) panel at startup',
       optSubTocStartup: 'Show the left heading outline drawer automatically on launch',
       optLblCtrlZoom: 'Allow Ctrl + (±, Wheel) zoom without Shift',
       optSubCtrlZoom: 'When off, only Ctrl + Shift + (±, Wheel) changes zoom',
-      optSecPrint: 'A4 Layout & Printing',
-      optLblPageNumbers: 'Show A4 page numbers',
-      optSubPageNumbers: 'Display 1 / N page numbers at the bottom of each A4 sheet',
+      optSecPrint: 'Page Layout & Printing',
+      optLblPaperPreset: 'Paper Size',
+      optSubPaperPreset: 'Defaults to A4 with common presets and custom dimensions',
+      optLblPaperDim: 'Paper Width × Height (mm)',
+      optSubPaperDim: 'Editing either value switches to Custom size (80–600 mm)',
+      optLblPaperW: 'W',
+      optLblPaperH: 'H',
+      optSwapTitle: 'Swap width and height (orientation)',
+      optLblCustomMargins: 'Use custom margins',
+      optSubCustomMargins: 'When off, uses the active theme’s default print margins',
+      optLblMTop: 'Top',
+      optLblMBottom: 'Bottom',
+      optLblMLeft: 'Left',
+      optLblMRight: 'Right',
+      optLblPageNumbers: 'Show page numbers',
+      optSubPageNumbers: 'Display 1 / N page numbers at the bottom of each sheet',
       optLblPrintWhite: 'Convert dark themes to white paper on print',
       optSubPrintWhite: 'Save ink by switching to white background & dark ink when printing',
       optLblNotepadPb: 'Show page break divider in Notepad Mode',
@@ -308,6 +351,16 @@
     optDefaultZoomVal: document.getElementById('opt-default-zoom-val'),
     optTocStartup: document.getElementById('opt-toc-startup'),
     optCtrlZoom: document.getElementById('opt-ctrl-zoom'),
+    optPaperPreset: document.getElementById('opt-paper-preset'),
+    optPaperWidth: document.getElementById('opt-paper-width'),
+    optPaperHeight: document.getElementById('opt-paper-height'),
+    btnPaperSwap: document.getElementById('btn-paper-swap'),
+    optCustomMargins: document.getElementById('opt-custom-margins'),
+    optMarginsGrid: document.getElementById('opt-margins-grid'),
+    optMarginTop: document.getElementById('opt-margin-top'),
+    optMarginBottom: document.getElementById('opt-margin-bottom'),
+    optMarginLeft: document.getElementById('opt-margin-left'),
+    optMarginRight: document.getElementById('opt-margin-right'),
     optPageNumbers: document.getElementById('opt-page-numbers'),
     optPrintWhite: document.getElementById('opt-print-white'),
     optNotepadPb: document.getElementById('opt-notepad-pb'),
@@ -324,8 +377,96 @@
     return I18N[lang];
   }
 
+  function fmtMm(v) {
+    const rounded = Math.round((Number(v) || 0) * 10) / 10;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  }
+
+  function cleanMm(v, fallback, min, max) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.round(Math.max(min, Math.min(max, n)) * 10) / 10;
+  }
+
+  function clampMarginPair(a, b, totalMm) {
+    const maxSum = Math.max(0, totalMm - MIN_PRINTABLE_MM);
+    const ca = Math.max(0, a);
+    const cb = Math.max(0, b);
+    const sum = ca + cb;
+    if (sum <= maxSum || sum <= 1e-6) return [ca, cb];
+    const scale = maxSum / sum;
+    return [
+      Math.floor(ca * scale * 10) / 10,
+      Math.floor(cb * scale * 10) / 10,
+    ];
+  }
+
+  function resolvePageGeometry(settings, theme) {
+    const lang = state && state.resolved_lang === 'en' ? 'en' : 'ko';
+    const presetKey =
+      settings && settings.paper_preset && PAPER_PRESETS[settings.paper_preset]
+        ? settings.paper_preset
+        : 'a4';
+    const meta = PAPER_PRESETS[presetKey];
+    const widthMm =
+      meta.w != null
+        ? meta.w
+        : cleanMm(settings && settings.paper_width_mm, 210, PAPER_MIN_MM, PAPER_MAX_MM);
+    const heightMm =
+      meta.h != null
+        ? meta.h
+        : cleanMm(settings && settings.paper_height_mm, 297, PAPER_MIN_MM, PAPER_MAX_MM);
+
+    let rawT = theme ? theme.a4_margin_top_mm : 20;
+    let rawR = theme ? theme.a4_margin_x_mm : 20;
+    let rawB = theme ? theme.a4_margin_bottom_mm : 20;
+    let rawL = theme ? theme.a4_margin_x_mm : 20;
+
+    if (settings && settings.use_custom_margins) {
+      rawT = cleanMm(settings.margin_top_mm, 20, MARGIN_MIN_MM, MARGIN_MAX_MM);
+      rawR = cleanMm(settings.margin_right_mm, 20, MARGIN_MIN_MM, MARGIN_MAX_MM);
+      rawB = cleanMm(settings.margin_bottom_mm, 20, MARGIN_MIN_MM, MARGIN_MAX_MM);
+      rawL = cleanMm(settings.margin_left_mm, 20, MARGIN_MIN_MM, MARGIN_MAX_MM);
+    }
+
+    const [marginLeftMm, marginRightMm] = clampMarginPair(rawL, rawR, widthMm);
+    const [marginTopMm, marginBottomMm] = clampMarginPair(rawT, rawB, heightMm);
+
+    return {
+      preset: presetKey,
+      shortLabel: lang === 'en' ? meta.shortEn : meta.shortKo,
+      widthMm,
+      heightMm,
+      marginTopMm,
+      marginRightMm,
+      marginBottomMm,
+      marginLeftMm,
+      contentWidthMm: Math.max(MIN_PRINTABLE_MM, widthMm - marginLeftMm - marginRightMm),
+      contentHeightMm: Math.max(MIN_PRINTABLE_MM, heightMm - marginTopMm - marginBottomMm),
+    };
+  }
+
+  function applyPageGeometry(geom) {
+    const root = document.documentElement.style;
+    root.setProperty('--page-width', `${geom.widthMm}mm`);
+    root.setProperty('--page-height', `${geom.heightMm}mm`);
+    root.setProperty('--page-margin-top', `${geom.marginTopMm}mm`);
+    root.setProperty('--page-margin-right', `${geom.marginRightMm}mm`);
+    root.setProperty('--page-margin-bottom', `${geom.marginBottomMm}mm`);
+    root.setProperty('--page-margin-left', `${geom.marginLeftMm}mm`);
+
+    let dyn = document.getElementById('graphite-dynamic-page-style');
+    if (!dyn) {
+      dyn = document.createElement('style');
+      dyn.id = 'graphite-dynamic-page-style';
+      document.head.appendChild(dyn);
+    }
+    dyn.textContent = `@page { size: ${geom.widthMm}mm ${geom.heightMm}mm; margin: 0; }`;
+  }
+
   function applyI18n(lang) {
     const t = I18N[lang === 'en' ? 'en' : 'ko'];
+    const geom = resolvePageGeometry(state && state.settings, state && state.active_theme);
     document.documentElement.lang = lang === 'en' ? 'en' : 'ko';
 
     dom.btnTabOpen.textContent = t.tabOpen;
@@ -341,11 +482,15 @@
     dom.lblReload.textContent = t.reload;
     dom.btnReload.title = t.reloadTitle;
     dom.lblPrint.textContent = t.print;
-    dom.btnPrint.title = t.printTitle;
+    dom.btnPrint.title = t.printTitle(geom.shortLabel);
     dom.btnModeNotepad.textContent = t.modeNotepad;
     dom.btnModeNotepad.title = t.modeNotepadTitle;
-    dom.btnModeLayout.textContent = t.modeLayout;
-    dom.btnModeLayout.title = t.modeLayoutTitle;
+    dom.btnModeLayout.textContent = t.modeLayout(geom.shortLabel);
+    dom.btnModeLayout.title = t.modeLayoutTitle(
+      geom.shortLabel,
+      fmtMm(geom.widthMm),
+      fmtMm(geom.heightMm)
+    );
     dom.lblTheme.textContent = t.theme;
     dom.themeSelect.parentElement.title = t.themeTitle;
     if (dom.zoomControl) dom.zoomControl.title = t.zoomTitle;
@@ -384,7 +529,7 @@
     document.getElementById('opt-lbl-default-mode').textContent = t.optLblDefaultMode;
     document.getElementById('opt-sub-default-mode').textContent = t.optSubDefaultMode;
     dom.optModeNotepadOpt.textContent = t.modeNotepad;
-    dom.optModeLayoutOpt.textContent = t.modeLayout;
+    dom.optModeLayoutOpt.textContent = t.modeLayout(geom.shortLabel);
     document.getElementById('opt-lbl-theme').textContent = t.optLblTheme;
     document.getElementById('opt-sub-theme').textContent = t.optSubTheme;
     document.getElementById('opt-lbl-zoom').textContent = t.optLblZoom;
@@ -394,6 +539,23 @@
     document.getElementById('opt-lbl-ctrl-zoom').textContent = t.optLblCtrlZoom;
     document.getElementById('opt-sub-ctrl-zoom').textContent = t.optSubCtrlZoom;
     document.getElementById('opt-sec-print').textContent = t.optSecPrint;
+    document.getElementById('opt-lbl-paper-preset').textContent = t.optLblPaperPreset;
+    document.getElementById('opt-sub-paper-preset').textContent = t.optSubPaperPreset;
+    Array.from(dom.optPaperPreset.options).forEach((opt) => {
+      const p = PAPER_PRESETS[opt.value];
+      if (p) opt.textContent = lang === 'en' ? p.labelEn : p.labelKo;
+    });
+    document.getElementById('opt-lbl-paper-dim').textContent = t.optLblPaperDim;
+    document.getElementById('opt-sub-paper-dim').textContent = t.optSubPaperDim;
+    document.getElementById('opt-lbl-paper-w').textContent = t.optLblPaperW;
+    document.getElementById('opt-lbl-paper-h').textContent = t.optLblPaperH;
+    dom.btnPaperSwap.title = t.optSwapTitle;
+    document.getElementById('opt-lbl-custom-margins').textContent = t.optLblCustomMargins;
+    document.getElementById('opt-sub-custom-margins').textContent = t.optSubCustomMargins;
+    document.getElementById('opt-lbl-m-top').textContent = t.optLblMTop;
+    document.getElementById('opt-lbl-m-bottom').textContent = t.optLblMBottom;
+    document.getElementById('opt-lbl-m-left').textContent = t.optLblMLeft;
+    document.getElementById('opt-lbl-m-right').textContent = t.optLblMRight;
     document.getElementById('opt-lbl-page-numbers').textContent = t.optLblPageNumbers;
     document.getElementById('opt-sub-page-numbers').textContent = t.optSubPageNumbers;
     document.getElementById('opt-lbl-print-white').textContent = t.optLblPrintWhite;
@@ -433,6 +595,18 @@
     dom.optDefaultZoomVal.textContent = `${settings.default_zoom_percent}%`;
     dom.optTocStartup.checked = !!settings.open_toc_on_startup;
     dom.optCtrlZoom.checked = !!settings.allow_ctrl_zoom_without_shift;
+
+    const geom = resolvePageGeometry(settings, state && state.active_theme);
+    dom.optPaperPreset.value = geom.preset;
+    dom.optPaperWidth.value = fmtMm(geom.widthMm);
+    dom.optPaperHeight.value = fmtMm(geom.heightMm);
+    dom.optCustomMargins.checked = !!settings.use_custom_margins;
+    dom.optMarginsGrid.classList.toggle('is-theme-default', !settings.use_custom_margins);
+    dom.optMarginTop.value = fmtMm(geom.marginTopMm);
+    dom.optMarginBottom.value = fmtMm(geom.marginBottomMm);
+    dom.optMarginLeft.value = fmtMm(geom.marginLeftMm);
+    dom.optMarginRight.value = fmtMm(geom.marginRightMm);
+
     dom.optPageNumbers.checked = !!settings.show_a4_page_numbers;
     dom.optPrintWhite.checked = !!settings.force_white_paper_on_print;
     dom.optNotepadPb.checked = !!settings.show_pagebreak_hint_in_notepad;
@@ -517,9 +691,6 @@
     root.setProperty('--theme-code-font', theme.code_font_family);
     root.setProperty('--theme-font-size-pt', `${theme.base_font_size_pt}pt`);
     root.setProperty('--theme-notepad-width', `${theme.notepad_width_pct}%`);
-    root.setProperty('--theme-a4-margin-top', `${theme.a4_margin_top_mm}mm`);
-    root.setProperty('--theme-a4-margin-bottom', `${theme.a4_margin_bottom_mm}mm`);
-    root.setProperty('--theme-a4-margin-x', `${theme.a4_margin_x_mm}mm`);
     root.setProperty(
       '--theme-sentence-max',
       theme.sentence_max_ch ? `${theme.sentence_max_ch}ch` : 'none'
@@ -744,12 +915,14 @@
     const gen = ++paginationGeneration;
     if (!theme) return;
 
-    const contentWidthMm = 210 - theme.a4_margin_x_mm * 2;
-    const contentHeightMm = 297 - theme.a4_margin_top_mm - theme.a4_margin_bottom_mm;
-    const footerReservePx = measureMmToPx(11);
-    const maxContentHeight = Math.max(200, measureMmToPx(contentHeightMm) - footerReservePx);
+    const geom = resolvePageGeometry(state && state.settings, theme);
+    applyPageGeometry(geom);
 
-    dom.measureSandbox.style.width = `${contentWidthMm}mm`;
+    const footerReservePx = measureMmToPx(11);
+    const maxContentHeight = Math.max(120, measureMmToPx(geom.contentHeightMm) - footerReservePx);
+    const captionSuffix = `${geom.shortLabel} (${fmtMm(geom.widthMm)}×${fmtMm(geom.heightMm)} mm)`;
+
+    dom.measureSandbox.style.width = `${geom.contentWidthMm}mm`;
     dom.measureContent.innerHTML = html || '';
 
     const sourceNodes = Array.from(dom.measureContent.children);
@@ -759,7 +932,7 @@
       dom.layoutView.innerHTML = '';
       const single = createSheetEntry(1);
       single.footer.textContent = '1 / 1';
-      single.caption.textContent = 'PAGE 1 / 1 · A4 (210×297 mm)';
+      single.caption.textContent = `PAGE 1 / 1 · ${captionSuffix}`;
       dom.layoutView.appendChild(single.wrapper);
       pageCount = 1;
       updateStatusBar();
@@ -824,7 +997,7 @@
     for (let idx = 0; idx < total; idx++) {
       const p = pages[idx];
       p.footer.textContent = `${idx + 1} / ${total}`;
-      p.caption.textContent = `PAGE ${idx + 1} / ${total} · A4 (210×297 mm)`;
+      p.caption.textContent = `PAGE ${idx + 1} / ${total} · ${captionSuffix}`;
       frag.appendChild(p.wrapper);
     }
 
@@ -1155,7 +1328,8 @@
     dom.statusFilePath.title = tab.file_path || tab.title;
 
     if (state.view_mode === 'layout_a4') {
-      dom.statusLayoutInfo.textContent = t.statusA4(pageCount);
+      const geom = resolvePageGeometry(state.settings, state.active_theme);
+      dom.statusLayoutInfo.textContent = t.statusLayout(geom.shortLabel, pageCount);
     } else {
       dom.statusLayoutInfo.textContent = t.statusNotepad;
     }
@@ -1180,7 +1354,7 @@
     dom.body.dataset.mode = snapshot.view_mode;
     dom.body.dataset.edit = tab.edit_mode;
 
-    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.0'}`;
+    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.1'}`;
     dom.optEditionPill.textContent = snapshot.is_portable ? t.optPortable : t.optInstalled;
     dom.optEditionPill.title = snapshot.settings_path || '';
 
@@ -1224,6 +1398,8 @@
       applySettingsToDom(snapshot.settings);
     }
     applyTheme(snapshot.active_theme);
+    const geom = resolvePageGeometry(snapshot.settings, snapshot.active_theme);
+    applyPageGeometry(geom);
     applyZoom(snapshot.view_mode, tab.zoom_percent);
 
     // Populate editor textarea when entering editing or switching edited tab
@@ -1239,7 +1415,8 @@
       lastEditorTabId = null;
     }
 
-    const renderKey = `${tab.id}|${snapshot.theme_id}|${tab.rendered_html.length}|${hashQuick(tab.rendered_html)}`;
+    const geomKey = `${geom.preset}|${geom.widthMm}x${geom.heightMm}|${geom.marginTopMm},${geom.marginRightMm},${geom.marginBottomMm},${geom.marginLeftMm}`;
+    const renderKey = `${tab.id}|${snapshot.theme_id}|${geomKey}|${tab.rendered_html.length}|${hashQuick(tab.rendered_html)}`;
     const contentChanged = renderKey !== lastRenderedKey;
     if (contentChanged) {
       lastRenderedKey = renderKey;
@@ -1420,6 +1597,65 @@
   dom.optCtrlZoom.addEventListener('change', (e) =>
     commitSettingsPatch({ allow_ctrl_zoom_without_shift: e.target.checked })
   );
+  dom.optPaperPreset.addEventListener('change', (e) => {
+    const key = e.target.value;
+    const preset = PAPER_PRESETS[key];
+    if (preset && preset.w != null) {
+      commitSettingsPatch({
+        paper_preset: key,
+        paper_width_mm: preset.w,
+        paper_height_mm: preset.h,
+      });
+    } else {
+      const w = cleanMm(dom.optPaperWidth.value, 210, PAPER_MIN_MM, PAPER_MAX_MM);
+      const h = cleanMm(dom.optPaperHeight.value, 297, PAPER_MIN_MM, PAPER_MAX_MM);
+      commitSettingsPatch({
+        paper_preset: 'custom',
+        paper_width_mm: w,
+        paper_height_mm: h,
+      });
+    }
+  });
+  function commitCustomPaperDims() {
+    const w = cleanMm(dom.optPaperWidth.value, 210, PAPER_MIN_MM, PAPER_MAX_MM);
+    const h = cleanMm(dom.optPaperHeight.value, 297, PAPER_MIN_MM, PAPER_MAX_MM);
+    commitSettingsPatch({
+      paper_preset: 'custom',
+      paper_width_mm: w,
+      paper_height_mm: h,
+    });
+  }
+  dom.optPaperWidth.addEventListener('change', commitCustomPaperDims);
+  dom.optPaperHeight.addEventListener('change', commitCustomPaperDims);
+  dom.btnPaperSwap.addEventListener('click', () => {
+    const w = cleanMm(dom.optPaperWidth.value, 210, PAPER_MIN_MM, PAPER_MAX_MM);
+    const h = cleanMm(dom.optPaperHeight.value, 297, PAPER_MIN_MM, PAPER_MAX_MM);
+    commitSettingsPatch({
+      paper_preset: 'custom',
+      paper_width_mm: h,
+      paper_height_mm: w,
+    });
+  });
+  function readMarginInputs() {
+    return {
+      margin_top_mm: cleanMm(dom.optMarginTop.value, 20, MARGIN_MIN_MM, MARGIN_MAX_MM),
+      margin_bottom_mm: cleanMm(dom.optMarginBottom.value, 20, MARGIN_MIN_MM, MARGIN_MAX_MM),
+      margin_left_mm: cleanMm(dom.optMarginLeft.value, 20, MARGIN_MIN_MM, MARGIN_MAX_MM),
+      margin_right_mm: cleanMm(dom.optMarginRight.value, 20, MARGIN_MIN_MM, MARGIN_MAX_MM),
+    };
+  }
+  dom.optCustomMargins.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      commitSettingsPatch(Object.assign({ use_custom_margins: true }, readMarginInputs()));
+    } else {
+      commitSettingsPatch({ use_custom_margins: false });
+    }
+  });
+  [dom.optMarginTop, dom.optMarginBottom, dom.optMarginLeft, dom.optMarginRight].forEach((input) => {
+    input.addEventListener('change', () => {
+      commitSettingsPatch(Object.assign({ use_custom_margins: true }, readMarginInputs()));
+    });
+  });
   dom.optPageNumbers.addEventListener('change', (e) =>
     commitSettingsPatch({ show_a4_page_numbers: e.target.checked })
   );
