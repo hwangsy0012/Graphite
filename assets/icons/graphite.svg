@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tileBg" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#252B37"/>
+      <stop offset="52%" stop-color="#141820"/>
+      <stop offset="100%" stop-color="#0B0D12"/>
+    </linearGradient>
+    <radialGradient id="keyGlow" cx="30%" cy="24%" r="62%">
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#94A3B8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tileRim" x1="8%" y1="8%" x2="92%" y2="92%">
+      <stop offset="0%" stop-color="#F1F5F9" stop-opacity="0.42"/>
+      <stop offset="50%" stop-color="#94A3B8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="facetTL" x1="15%" y1="10%" x2="65%" y2="65%">
+      <stop offset="0%" stop-color="#606C82"/>
+      <stop offset="100%" stop-color="#343B49"/>
+    </linearGradient>
+    <linearGradient id="facetTR" x1="45%" y1="10%" x2="90%" y2="75%">
+      <stop offset="0%" stop-color="#485162"/>
+      <stop offset="100%" stop-color="#252A35"/>
+    </linearGradient>
+    <linearGradient id="facetBot" x1="50%" y1="45%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#292E3A"/>
+      <stop offset="100%" stop-color="#161921"/>
+    </linearGradient>
+    <linearGradient id="innerHex" x1="20%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#2C323F"/>
+      <stop offset="100%" stop-color="#14171E"/>
+    </linearGradient>
+    <linearGradient id="hexRim" x1="18%" y1="12%" x2="82%" y2="88%">
+      <stop offset="0%" stop-color="#F1F5F9" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#64748B" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="paperBg" x1="20%" y1="15%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4EAF3"/>
+    </linearGradient>
+    <linearGradient id="paperFlap" x1="0%" y1="100%" x2="75%" y2="25%">
+      <stop offset="0%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#EBF0F7"/>
+    </linearGradient>
+    <linearGradient id="amberNode" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB8524"/>
+      <stop offset="100%" stop-color="#E15310"/>
+    </linearGradient>
+    <linearGradient id="nibLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171B24"/>
+      <stop offset="100%" stop-color="#0E1117"/>
+    </linearGradient>
+    <linearGradient id="nibRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#404A5C"/>
+      <stop offset="100%" stop-color="#272D3A"/>
+    </linearGradient>
+    <filter id="hexShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#020408" flood-opacity="0.65"/>
+    </filter>
+    <filter id="docShadow" x="-18%" y="-12%" width="136%" height="138%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#05070C" flood-opacity="0.60"/>
+    </filter>
+    <clipPath id="squircleClip">
+      <rect x="68" y="68" width="888" height="888" rx="204" ry="204"/>
+    </clipPath>
+    <clipPath id="hexClip">
+      <polygon points="512,172 806,342 806,682 512,852 218,682 218,342"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base Windows 11 Squircle -->
+  <g clip-path="url(#squircleClip)">
+    <rect x="68" y="68" width="888" height="888" fill="url(#tileBg)"/>
+    <rect x="68" y="68" width="888" height="888" fill="url(#keyGlow)"/>
+    <g stroke="#CBD5E1" stroke-opacity="0.045" stroke-width="1.5" fill="none">
+      <line x1="256" y1="68" x2="256" y2="956"/>
+      <line x1="512" y1="68" x2="512" y2="956"/>
+      <line x1="768" y1="68" x2="768" y2="956"/>
+      <line x1="68" y1="256" x2="956" y2="256"/>
+      <line x1="68" y1="512" x2="956" y2="512"/>
+      <line x1="68" y1="768" x2="956" y2="768"/>
+      <circle cx="512" cy="512" r="342"/>
+    </g>
+  </g>
+  <rect x="69.5" y="69.5" width="885" height="885" rx="203" ry="203" fill="none" stroke="url(#tileRim)" stroke-width="3"/>
+
+  <!-- Faceted Hexagonal Graphite Prism -->
+  <g filter="url(#hexShadow)">
+    <g clip-path="url(#hexClip)">
+      <polygon points="512,512 218,682 218,342 512,172" fill="url(#facetTL)"/>
+      <polygon points="512,512 512,172 806,342 806,682" fill="url(#facetTR)"/>
+      <polygon points="512,512 806,682 512,852 218,682" fill="url(#facetBot)"/>
+      <polygon points="512,222 763,367 763,657 512,802 261,657 261,367" fill="url(#innerHex)" stroke="#CBD5E1" stroke-opacity="0.25" stroke-width="2"/>
+      <line x1="512" y1="512" x2="512" y2="172" stroke="#E2E8F0" stroke-opacity="0.45" stroke-width="2"/>
+      <line x1="512" y1="512" x2="806" y2="682" stroke="#E2E8F0" stroke-opacity="0.22" stroke-width="2"/>
+      <line x1="512" y1="512" x2="218" y2="682" stroke="#E2E8F0" stroke-opacity="0.30" stroke-width="2"/>
+    </g>
+    <polygon points="512,172 806,342 806,682 512,852 218,682 218,342" fill="none" stroke="url(#hexRim)" stroke-width="3"/>
+  </g>
+
+  <!-- Crisp Modernist A4 Document Sheet -->
+  <g filter="url(#docShadow)">
+    <path d="M 381,304 H 581 L 665,388 V 698 A 22,22 0 0 1 643,720 H 381 A 22,22 0 0 1 359,698 V 326 A 22,22 0 0 1 381,304 Z" fill="url(#paperBg)"/>
+    <path d="M 581,304 L 665,388 H 589 A 8,8 0 0 1 581,380 Z" fill="url(#paperFlap)"/>
+  </g>
+
+  <!-- Swiss Editorial Meta Header -->
+  <rect x="401" y="352" width="42" height="12" rx="6" fill="#1C212C"/>
+  <rect x="455" y="352" width="106" height="12" rx="6" fill="#B4C0D0" fill-opacity="0.7"/>
+
+  <!-- Bauhaus 4-Facet Sculpted Graphite "M" -->
+  <rect x="401" y="418" width="45" height="192" rx="7" fill="url(#nibLeft)"/>
+  <rect x="578" y="418" width="45" height="192" rx="7" fill="url(#nibLeft)"/>
+  <polygon points="491,548 578,418 623,418 533,548" fill="url(#nibRight)"/>
+  <polygon points="401,418 446,418 533,548 491,548" fill="url(#facetTL)"/>
+  <line x1="446" y1="422" x2="531" y2="545" stroke="#E2E8F0" stroke-opacity="0.45" stroke-width="1.6"/>
+
+  <!-- Bottom Editorial Baseline & Bauhaus Vermilion-Orange Markdown Chevron -->
+  <rect x="401" y="657" width="152" height="13" rx="6.5" fill="#B4C0D0" fill-opacity="0.75"/>
+  <polygon points="573,648 623,648 598,680" fill="url(#amberNode)"/>
+</svg>

@@ -1,0 +1,13 @@
+# Project-local Rust virtual environment & build outputs (keep bootstrap scripts)
+/.rust-env/*
+!/.rust-env/Scripts/
+/target/
+
+# IDE & OS metadata
+/.vscode/
+/.idea/
+Thumbs.db
+Desktop.ini
+*.pdb
+*.exe
+/verify_out/
