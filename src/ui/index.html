@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graphite</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-mode="notepad" data-edit="read_only" data-dark="false">
+  <!-- Top Window Chrome (hidden on print) -->
+  <header class="app-chrome no-print">
+    <!-- Row 1: Tab Strip -->
+    <div class="tab-bar" role="tablist" aria-label="열린 문서 탭">
+      <div class="brand-mark" title="Graphite — Modernist Markdown Viewer & A4 Print Studio">
+        <img src="/graphite.svg" alt="Graphite" class="brand-icon" />
+        <span class="brand-name">Graphite</span>
+      </div>
+      <div id="tab-list" class="tab-list"></div>
+      <div class="tab-actions">
+        <button id="btn-tab-open" class="chrome-icon-btn" title="파일 열기 (Ctrl+O)">+ 열기</button>
+        <button id="btn-tab-new" class="chrome-icon-btn" title="새 문서 탭 (Ctrl+N)">새 탭</button>
+      </div>
+    </div>
+
+    <!-- Row 2: Control Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-group toolbar-left">
+        <button id="btn-toc" class="tool-btn" title="목차 토글 (Ctrl+Shift+O)">
+          <span class="btn-glyph">≡</span><span>목차</span>
+        </button>
+        <button id="btn-open" class="tool-btn" title="Markdown 파일 열기 (Ctrl+O)">
+          <span>열기</span>
+        </button>
+        <button id="btn-reload" class="tool-btn" title="파일 새로고침 (F5)">
+          <span class="btn-glyph">↻</span><span>새로고침</span>
+        </button>
+        <button id="btn-print" class="tool-btn" title="A4 프린터 인쇄 (Ctrl+P)">
+          <span>인쇄 (A4)</span>
+        </button>
+      </div>
+
+      <div class="toolbar-group toolbar-center">
+        <div class="mode-switch" role="group" aria-label="열람 모드">
+          <button id="btn-mode-notepad" class="mode-btn active" title="메모장 모드 (연속 리플로우)">메모장 모드</button>
+          <button id="btn-mode-layout" class="mode-btn" title="레이아웃 모드 (A4 210×297mm)">레이아웃 모드 (A4)</button>
+        </div>
+
+        <label class="theme-picker" title="메모장·레이아웃 공유 테마">
+          <span class="theme-label">테마</span>
+          <select id="theme-select" aria-label="문서 표시 테마"></select>
+        </label>
+
+        <div class="zoom-control" title="Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)">
+          <button id="btn-zoom-out" class="zoom-btn" aria-label="축소">−</button>
+          <button id="btn-zoom-reset" class="zoom-readout" title="100%로 초기화 (Ctrl+Shift+0)">100%</button>
+          <button id="btn-zoom-in" class="zoom-btn" aria-label="확대">+</button>
+        </div>
+
+        <button id="btn-search" class="tool-btn" title="문서 내 검색 (Ctrl+F)">
+          <span>검색</span>
+        </button>
+      </div>
+
+      <div class="toolbar-group toolbar-right">
+        <!-- Read-only state button -->
+        <button id="btn-enter-edit" class="edit-primary-btn" title="편집 모드로 전환">편집 모드</button>
+
+        <!-- Editing state buttons (strictly shown together only while editing) -->
+        <div id="edit-active-group" class="edit-active-group hidden">
+          <button id="btn-save" class="save-btn" title="변경 사항을 디스크에 저장하고 읽기 전용으로 복귀 (Ctrl+S)">저장</button>
+          <button id="btn-exit-edit" class="exit-edit-btn" title="저장하지 않고 읽기 전용으로 복귀">편집</button>
+        </div>
+
+        <button id="btn-fullscreen" class="tool-btn fullscreen-btn" title="전체화면 전환 (F11)">전체화면</button>
+      </div>
+    </div>
+
+    <!-- External Disk Change Notification Banner -->
+    <div id="external-banner" class="external-banner hidden">
+      <span>외부 프로그램에서 이 파일이 수정되었습니다.</span>
+      <button id="btn-banner-reload" class="banner-action-btn">지금 새로고침 (F5)</button>
+      <button id="btn-banner-dismiss" class="banner-dismiss-btn" title="알림 닫기">×</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Collapsible Heading Outline (TOC) Drawer -->
+    <aside id="toc-drawer" class="toc-drawer no-print hidden" aria-label="문서 목차">
+      <div class="toc-header">
+        <span class="toc-title">목차 (OUTLINE)</span>
+        <button id="btn-toc-close" class="toc-close-btn" title="목차 닫기">×</button>
+      </div>
+      <nav id="toc-list" class="toc-list"></nav>
+    </aside>
+
+    <!-- Document Viewport Container -->
+    <main id="viewport-shell" class="viewport-shell">
+      <!-- Floating Search Bar (Ctrl+F) -->
+      <div id="search-bar" class="search-bar no-print hidden" role="search">
+        <input
+          id="search-input"
+          class="search-input"
+          type="text"
+          placeholder="문서 내 검색..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <span id="search-count" class="search-count">0 / 0</span>
+        <button id="btn-search-prev" class="search-nav-btn" title="이전 결과 (Shift+Enter)">▲</button>
+        <button id="btn-search-next" class="search-nav-btn" title="다음 결과 (Enter)">▼</button>
+        <button id="btn-search-close" class="search-nav-btn" title="검색 닫기 (Esc)">×</button>
+      </div>
+
+      <!-- Scrollable Canvas -->
+      <div id="viewport" class="viewport">
+        <!-- Mode 1: Notepad Mode (continuous reflow with rendered MD tags) -->
+        <section id="notepad-view" class="notepad-view">
+          <article id="notepad-article" class="md-content notepad-article"></article>
+        </section>
+
+        <!-- Mode 2: A4 Print Layout Mode (210mm x 297mm paginated sheets) -->
+        <section id="layout-view" class="layout-view"></section>
+
+        <!-- Editing Mode (in-memory raw Markdown draft buffer) -->
+        <section id="editor-view" class="editor-view hidden no-print">
+          <div class="editor-meta">
+            <span class="editor-badge">편집 모드 · 자동 저장 안 됨</span>
+            <span id="editor-stats" class="editor-stats">0줄 · 0자</span>
+          </div>
+          <textarea
+            id="editor-textarea"
+            class="editor-textarea"
+            spellcheck="false"
+            placeholder="Markdown 내용을 입력하세요. [저장] 버튼을 눌러야 파일에 반영됩니다."
+          ></textarea>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Offscreen A4 Block Measurement Sandbox (always at scale 1.0, never printed) -->
+  <div id="a4-measure-sandbox" class="a4-measure-sandbox no-print" aria-hidden="true">
+    <div id="a4-measure-content" class="md-content a4-sheet-content"></div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Bottom Status Bar (hidden on print) -->
+  <footer class="status-bar no-print">
+    <div class="status-left">
+      <span id="status-mode-pill" class="status-pill">읽기 전용</span>
+      <span id="status-file-path" class="status-path">내장 가이드</span>
+    </div>
+    <div class="status-right">
+      <span id="status-layout-info" class="status-item">메모장 모드</span>
+      <span class="status-sep">|</span>
+      <span id="status-theme-info" class="status-item">표준 문서</span>
+      <span class="status-sep">|</span>
+      <span id="status-zoom-info" class="status-item">100%</span>
+      <span class="status-sep">|</span>
+      <span class="status-hint">Ctrl+Shift+휠/± 배율 · Ctrl+F 검색 · F5 새로고침 · F11 전체화면</span>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

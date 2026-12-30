@@ -1,0 +1,91 @@
+use crate::state::{UiSnapshot, ViewMode};
+use serde::Deserialize;
+
+/// Commands sent from the embedded WebView UI to the Rust main event loop.
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum IpcCommand {
+    Ready,
+    OpenFilesDialog,
+    NewTab,
+    SelectTab { id: u64 },
+    CloseTab { id: u64 },
+    SetViewMode { mode: ViewMode },
+    SetTheme { theme_id: String },
+    ZoomStep { delta: i16 },
+    SetZoom { percent: u16 },
+    ResetZoom,
+    EnterEditMode,
+    UpdateDraft { content: String },
+    SaveTab,
+    ExitEditMode,
+    ReloadTab,
+    ToggleToc,
+    ToggleFullscreen,
+    UpdateScrollRatio { ratio: f64 },
+    PrintDocument,
+    PollExternalChanges,
+}
+
+/// Serializes an `UiSnapshot` into a safe JS invocation that updates the WebView UI.
+pub fn push_state_script(snapshot: &UiSnapshot) -> String {
+    let json = serde_json::to_string(snapshot).unwrap_or_else(|_| "{}".to_string());
+    let safe_json = escape_js_line_separators(&json);
+    format!("window.__graphiteReceiveState && window.__graphiteReceiveState({safe_json});")
+}
+
+/// Serializes a transient toast notification to the embedded WebView UI.
+pub fn push_toast_script(level: &str, message: &str) -> String {
+    let lvl = serde_json::to_string(level).unwrap_or_else(|_| "\"info\"".to_string());
+    let msg = escape_js_line_separators(
+        &serde_json::to_string(message).unwrap_or_else(|_| "\"\"".to_string()),
+    );
+    format!("window.__graphiteToast && window.__graphiteToast({lvl}, {msg});")
+}
+
+/// Triggers the floating Ctrl+F search bar or layout actions from Rust if needed.
+fn escape_js_line_separators(input: &str) -> String {
+    input
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deserializes_all_core_ipc_commands() {
+        let cases = [
+            r#"{"type":"ready"}"#,
+            r#"{"type":"open_files_dialog"}"#,
+            r#"{"type":"select_tab","id":3}"#,
+            r#"{"type":"close_tab","id":2}"#,
+            r#"{"type":"set_view_mode","mode":"layout_a4"}"#,
+            r#"{"type":"set_theme","theme_id":"report-serif"}"#,
+            r#"{"type":"zoom_step","delta":10}"#,
+            r#"{"type":"update_draft","content":"hello\nworld"}"#,
+            r#"{"type":"save_tab"}"#,
+            r#"{"type":"exit_edit_mode"}"#,
+            r#"{"type":"reload_tab"}"#,
+            r#"{"type":"toggle_toc"}"#,
+            r#"{"type":"toggle_fullscreen"}"#,
+            r#"{"type":"print_document"}"#,
+            r#"{"type":"poll_external_changes"}"#,
+        ];
+
+        for raw in cases {
+            serde_json::from_str::<IpcCommand>(raw)
+                .unwrap_or_else(|e| panic!("failed to parse {raw}: {e}"));
+        }
+    }
+
+    #[test]
+    fn escapes_unicode_line_separators_in_pushed_script() {
+        let script = push_toast_script("info", "a\u{2028}b\u{2029}c");
+        assert!(!script.contains('\u{2028}'));
+        assert!(!script.contains('\u{2029}'));
+        assert!(script.contains("\\u2028"));
+        assert!(script.contains("\\u2029"));
+    }
+}
