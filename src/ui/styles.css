@@ -1104,6 +1104,38 @@ body[data-dark="true"] .a4-sheet {
   border-radius: 4px;
 }
 
+/* Offline KaTeX TeX Math Typography */
+.md-content .math-display {
+  display: block;
+  margin: 0.9em 0;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+.md-content p > .math-display {
+  margin: 0.4em 0;
+}
+
+.md-content .katex {
+  font-size: 1.06em;
+  color: var(--theme-text);
+}
+
+.md-content .katex-display {
+  margin: 0.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15em 0;
+}
+
+.a4-sheet-content > .math-display,
+#a4-measure-content > .math-display,
+#a4-split-probe > .math-display {
+  max-width: 100%;
+}
+
 /* Subtle dark-theme friendly paper frame on embedded SVG/images */
 body[data-dark="true"] .md-content img {
   background: rgba(255, 255, 255, 0.96);
@@ -1867,5 +1899,14 @@ body[data-editor-wrap="false"] .editor-textarea {
     color: inherit !important;
     outline: none !important;
     padding: 0 !important;
+  }
+
+  .md-content .math-display,
+  .md-content .katex-display {
+    overflow: visible !important;
+  }
+
+  .md-content .katex {
+    color: var(--theme-text) !important;
   }
 }

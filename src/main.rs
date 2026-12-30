@@ -96,6 +96,28 @@ fn handle_custom_protocol(
             "image/svg+xml",
             Cow::Borrowed(ui::BRAND_SVG.as_bytes()),
         ),
+        "/katex/katex.min.js" => build_response(
+            StatusCode::OK,
+            "application/javascript; charset=utf-8",
+            Cow::Borrowed(ui::KATEX_JS.as_bytes()),
+        ),
+        "/katex/katex.min.css" => build_response(
+            StatusCode::OK,
+            "text/css; charset=utf-8",
+            Cow::Borrowed(ui::KATEX_CSS.as_bytes()),
+        ),
+        _ if path.starts_with("/katex/fonts/") => {
+            let fname = &path["/katex/fonts/".len()..];
+            if let Some(bytes) = ui::katex_font(fname) {
+                build_response(StatusCode::OK, "font/woff2", Cow::Borrowed(bytes))
+            } else {
+                build_response(
+                    StatusCode::NOT_FOUND,
+                    "text/plain; charset=utf-8",
+                    Cow::Borrowed(b"Font not found" as &[u8]),
+                )
+            }
+        }
         _ if path.starts_with("/asset/") => {
             let remainder = &path["/asset/".len()..];
             let Some((tab_str, rel_path)) = remainder.split_once('/') else {

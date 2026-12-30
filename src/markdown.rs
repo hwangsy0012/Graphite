@@ -1,5 +1,7 @@
 use percent_encoding::{AsciiSet, CONTROLS, percent_decode_str, utf8_percent_encode};
-use pulldown_cmark::{CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd, html};
+use pulldown_cmark::{
+    CodeBlockKind, CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd, html,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -37,15 +39,27 @@ pub struct RenderedMarkdown {
     pub toc: Vec<TocEntry>,
 }
 
-/// Renders Markdown source into sanitized HTML and extracts a hierarchical H1-H4 TOC.
+/// Renders Markdown source into sanitized HTML (with TeX math enabled) and extracts an H1-H4 TOC.
 pub fn render_markdown(source: &str, tab_id: u64) -> RenderedMarkdown {
+    render_markdown_with_options(source, tab_id, true)
+}
+
+/// Renders Markdown source into sanitized HTML with configurable TeX math parsing.
+pub fn render_markdown_with_options(
+    source: &str,
+    tab_id: u64,
+    enable_math: bool,
+) -> RenderedMarkdown {
     let preprocessed = preprocess_pagebreaks(source);
 
-    let options = Options::ENABLE_TABLES
+    let mut options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_HEADING_ATTRIBUTES;
+    if enable_math {
+        options |= Options::ENABLE_MATH;
+    }
 
     let parser = Parser::new_ext(&preprocessed, options);
     let mut toc = Vec::new();
@@ -56,8 +70,34 @@ pub fn render_markdown(source: &str, tab_id: u64) -> RenderedMarkdown {
     let mut heading_start_idx: Option<usize> = None;
     let mut heading_counter: usize = 0;
 
+    let mut in_math_fence = false;
+    let mut math_fence_buf = String::new();
+
     for event in parser {
+        if in_math_fence {
+            match event {
+                Event::Text(t) => math_fence_buf.push_str(&t),
+                Event::End(TagEnd::CodeBlock) => {
+                    in_math_fence = false;
+                    let escaped = escape_html_text(&math_fence_buf);
+                    math_fence_buf.clear();
+                    events.push(Event::Html(CowStr::Boxed(
+                        format!(r#"<div class="math math-display">{escaped}</div>"#)
+                            .into_boxed_str(),
+                    )));
+                }
+                _ => {}
+            }
+            continue;
+        }
+
         match event {
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(ref lang)))
+                if enable_math && lang.trim().eq_ignore_ascii_case("math") =>
+            {
+                in_math_fence = true;
+                math_fence_buf.clear();
+            }
             Event::Start(Tag::Heading { level, .. }) => {
                 let lvl = heading_level_num(level);
                 in_heading_level = Some(lvl);
@@ -98,7 +138,10 @@ pub fn render_markdown(source: &str, tab_id: u64) -> RenderedMarkdown {
                 heading_text.clear();
                 events.push(Event::End(TagEnd::Heading(level)));
             }
-            Event::Text(ref t) | Event::Code(ref t) => {
+            Event::Text(ref t)
+            | Event::Code(ref t)
+            | Event::InlineMath(ref t)
+            | Event::DisplayMath(ref t) => {
                 if in_heading_level.is_some() {
                     heading_text.push_str(t);
                 }
@@ -373,6 +416,21 @@ fn rewrite_img_tag_src(tag: &str, tab_id: u64) -> String {
     tag.to_string()
 }
 
+fn escape_html_text(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 fn sanitize_html(raw_html: &str) -> String {
     let mut builder = ammonia::Builder::default();
 
@@ -384,7 +442,7 @@ fn sanitize_html(raw_html: &str) -> String {
     }
 
     builder.add_tag_attributes("div", ["id", "data-pagebreak"]);
-    builder.add_allowed_classes("div", ["graphite-pagebreak"]);
+    builder.add_allowed_classes("div", ["graphite-pagebreak", "math", "math-display"]);
     builder.add_tag_attributes("code", ["class"]);
     builder.add_tag_attributes("span", ["class"]);
     builder.add_tag_attributes("img", ["src", "alt", "title", "loading", "width", "height"]);
@@ -571,5 +629,108 @@ mod tests {
         assert_eq!(rewrite_image_url("javascript:alert(1)", 1), "");
         assert_eq!(rewrite_image_url("file:///C:/Windows/win.ini", 1), "");
         assert_eq!(rewrite_image_url("data:text/html,<script>", 1), "");
+    }
+
+    #[test]
+    fn renders_inline_display_and_fenced_math_safely() {
+        let md = "\
+# 오일러 공식 $e^{i\\pi} + 1 = 0$
+
+인라인 수식 $E = mc^2$ 및 `$literal$` 코드 보존.
+
+$$a^2 + b^2 = c^2$$
+
+$$
+\\begin{aligned}
+a &= b \\\\
+c &= d
+\\end{aligned}
+$$
+
+```math
+\\int_0^1 x^2 \\, dx = \\frac{1}{3}
+```
+
+```latex
+\\frac{1}{2}
+```
+
+```rust
+let price = \"$100\";
+```
+";
+        let rendered = render_markdown(md, 1);
+        assert!(
+            rendered
+                .html
+                .contains(r#"<span class="math math-inline">E = mc^2</span>"#),
+            "{}",
+            rendered.html
+        );
+        assert!(
+            rendered
+                .html
+                .contains(r#"<span class="math math-display">a^2 + b^2 = c^2</span>"#),
+            "{}",
+            rendered.html
+        );
+        assert!(
+            rendered.html.contains(r"\begin{aligned}") && rendered.html.contains(r"\\"),
+            "aligned display math broken: {}",
+            rendered.html
+        );
+        assert!(
+            rendered
+                .html
+                .contains(r#"<div class="math math-display">\int_0^1 x^2 \, dx = \frac{1}{3}"#),
+            "fenced math block missing: {}",
+            rendered.html
+        );
+        assert!(
+            rendered.html.contains(r#"<code class="language-latex">"#),
+            "latex fence should remain code block: {}",
+            rendered.html
+        );
+        assert!(
+            rendered.html.contains("<code>$literal$</code>"),
+            "inline code literal $ should be preserved: {}",
+            rendered.html
+        );
+        assert!(
+            rendered.toc[0].text.contains(r"e^{i\pi} + 1 = 0"),
+            "TOC should retain heading math text: {:?}",
+            rendered.toc
+        );
+
+        let disabled = render_markdown_with_options(md, 1, false);
+        assert!(
+            !disabled.html.contains("math-inline") && !disabled.html.contains("math-display"),
+            "math should be disabled when enable_math=false: {}",
+            disabled.html
+        );
+        assert!(disabled.html.contains(r#"<code class="language-math">"#));
+    }
+
+    #[test]
+    fn neutralizes_xss_inside_math_expressions() {
+        let md = "\
+$<script>alert(1)</script>$
+
+$$<img src=x onerror=alert(1)>$$
+
+```math
+<script>alert(2)</script>
+```
+";
+        let rendered = render_markdown(md, 1);
+        let lower = rendered.html.to_ascii_lowercase();
+        assert!(!lower.contains("<script"), "{}", rendered.html);
+        assert!(!lower.contains("<img"), "{}", rendered.html);
+        assert!(lower.contains("&lt;script&gt;"), "{}", rendered.html);
+        assert!(
+            lower.contains("&lt;img src=x onerror=alert(1)&gt;"),
+            "{}",
+            rendered.html
+        );
     }
 }

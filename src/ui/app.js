@@ -1,8 +1,9 @@
 /* ==========================================================================
-   Graphite — Embedded UI Controller (v1.0.1)
+   Graphite — Embedded UI Controller (v1.0.2)
    Handles: IPC, Live KO/EN i18n, Options Modal, Paper Presets & Margins,
-            Shared Themes, Intelligent Pagination, Dual-Shortcut Zoom,
-            Ctrl+F Search, Collapsible TOC, F5 Polling, Edit Draft Sync, Print
+            Offline KaTeX Math, Shared Themes, Intelligent Pagination,
+            Dual-Shortcut Zoom, Ctrl+F Search, Collapsible TOC, F5 Polling,
+            Edit Draft Sync, Print
    ========================================================================== */
 (function () {
   'use strict';
@@ -104,6 +105,8 @@
       optSubTocStartup: '프로그램을 열 때 왼쪽 목차 드로어를 펼쳐 둡니다',
       optLblCtrlZoom: 'Shift 없이 Ctrl + (±, 휠) 배율 조절 허용',
       optSubCtrlZoom: '끄면 Ctrl + Shift + (±, 휠) 단축키만 동작합니다',
+      optLblTexMath: 'TeX 수식 렌더링 (KaTeX)',
+      optSubTexMath: '$...$, $$...$$ 및 ```math 블록을 수식으로 조판합니다',
       optSecPrint: '용지 레이아웃 및 인쇄',
       optLblPaperPreset: '용지 크기',
       optSubPaperPreset: '기본값은 A4이며 자주 쓰는 규격과 사용자 지정을 지원합니다',
@@ -215,6 +218,8 @@
       optSubTocStartup: 'Show the left heading outline drawer automatically on launch',
       optLblCtrlZoom: 'Allow Ctrl + (±, Wheel) zoom without Shift',
       optSubCtrlZoom: 'When off, only Ctrl + Shift + (±, Wheel) changes zoom',
+      optLblTexMath: 'Render TeX math (KaTeX)',
+      optSubTexMath: 'Typeset $...$, $$...$$, and ```math blocks offline with KaTeX',
       optSecPrint: 'Page Layout & Printing',
       optLblPaperPreset: 'Paper Size',
       optSubPaperPreset: 'Defaults to A4 with common presets and custom dimensions',
@@ -263,6 +268,7 @@
   let pageCount = 1;
   let paginationGeneration = 0;
   let optionsOpen = false;
+  let katexFontsReady = false;
 
   // Search state
   let searchOpen = false;
@@ -351,6 +357,7 @@
     optDefaultZoomVal: document.getElementById('opt-default-zoom-val'),
     optTocStartup: document.getElementById('opt-toc-startup'),
     optCtrlZoom: document.getElementById('opt-ctrl-zoom'),
+    optTexMath: document.getElementById('opt-tex-math'),
     optPaperPreset: document.getElementById('opt-paper-preset'),
     optPaperWidth: document.getElementById('opt-paper-width'),
     optPaperHeight: document.getElementById('opt-paper-height'),
@@ -538,6 +545,8 @@
     document.getElementById('opt-sub-toc-startup').textContent = t.optSubTocStartup;
     document.getElementById('opt-lbl-ctrl-zoom').textContent = t.optLblCtrlZoom;
     document.getElementById('opt-sub-ctrl-zoom').textContent = t.optSubCtrlZoom;
+    document.getElementById('opt-lbl-tex-math').textContent = t.optLblTexMath;
+    document.getElementById('opt-sub-tex-math').textContent = t.optSubTexMath;
     document.getElementById('opt-sec-print').textContent = t.optSecPrint;
     document.getElementById('opt-lbl-paper-preset').textContent = t.optLblPaperPreset;
     document.getElementById('opt-sub-paper-preset').textContent = t.optSubPaperPreset;
@@ -595,6 +604,7 @@
     dom.optDefaultZoomVal.textContent = `${settings.default_zoom_percent}%`;
     dom.optTocStartup.checked = !!settings.open_toc_on_startup;
     dom.optCtrlZoom.checked = !!settings.allow_ctrl_zoom_without_shift;
+    dom.optTexMath.checked = settings.enable_tex_math !== false;
 
     const geom = resolvePageGeometry(settings, state && state.active_theme);
     dom.optPaperPreset.value = geom.preset;
@@ -728,7 +738,28 @@
     dom.statusZoomInfo.textContent = `${clamped}%`;
   }
 
-  // ======================== Precision A4 Pagination Engine ========================
+  function renderMathInContainer(rootEl) {
+    if (!rootEl || typeof window.katex === 'undefined') return;
+    if (state && state.settings && state.settings.enable_tex_math === false) return;
+    const nodes = rootEl.querySelectorAll('.math.math-inline, .math.math-display');
+    nodes.forEach((el) => {
+      if (el.dataset.katexRendered === '1') return;
+      const tex = el.textContent || '';
+      el.dataset.tex = tex;
+      el.dataset.katexRendered = '1';
+      const displayMode = el.classList.contains('math-display');
+      window.katex.render(tex, el, {
+        displayMode,
+        throwOnError: false,
+        strict: 'ignore',
+        trust: false,
+        output: 'html',
+        errorColor: '#ef4444',
+      });
+    });
+  }
+
+  // ======================== Precision Page Pagination Engine ========================
 
   function measureMmToPx(mm) {
     const probe = document.createElement('div');
@@ -924,6 +955,7 @@
 
     dom.measureSandbox.style.width = `${geom.contentWidthMm}mm`;
     dom.measureContent.innerHTML = html || '';
+    renderMathInContainer(dom.measureContent);
 
     const sourceNodes = Array.from(dom.measureContent.children);
     const heights = sourceNodes.map((el) => getBlockOuterHeight(el));
@@ -1007,6 +1039,18 @@
     pageCount = total;
     updateStatusBar();
 
+    if (!katexFontsReady && dom.layoutView.querySelector('.katex') && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        katexFontsReady = true;
+        if (gen === paginationGeneration && state && state.active_tab) {
+          paginateA4(state.active_tab.rendered_html, state.active_theme);
+          if (searchOpen && searchQuery) {
+            runSearch(searchQuery, false);
+          }
+        }
+      });
+    }
+
     const imgs = Array.from(dom.layoutView.querySelectorAll('img'));
     let pending = 0;
     imgs.forEach((img) => {
@@ -1079,6 +1123,9 @@
           const p = node.parentElement;
           if (!p) return NodeFilter.FILTER_REJECT;
           if (p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.classList.contains('search-hit')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (p.closest && p.closest('.katex')) {
             return NodeFilter.FILTER_REJECT;
           }
           return NodeFilter.FILTER_ACCEPT;
@@ -1354,7 +1401,7 @@
     dom.body.dataset.mode = snapshot.view_mode;
     dom.body.dataset.edit = tab.edit_mode;
 
-    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.1'}`;
+    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.2'}`;
     dom.optEditionPill.textContent = snapshot.is_portable ? t.optPortable : t.optInstalled;
     dom.optEditionPill.title = snapshot.settings_path || '';
 
@@ -1415,12 +1462,14 @@
       lastEditorTabId = null;
     }
 
-    const geomKey = `${geom.preset}|${geom.widthMm}x${geom.heightMm}|${geom.marginTopMm},${geom.marginRightMm},${geom.marginBottomMm},${geom.marginLeftMm}`;
+    const mathEnabled = snapshot.settings ? snapshot.settings.enable_tex_math !== false : true;
+    const geomKey = `${geom.preset}|${geom.widthMm}x${geom.heightMm}|${geom.marginTopMm},${geom.marginRightMm},${geom.marginBottomMm},${geom.marginLeftMm}|math:${mathEnabled}`;
     const renderKey = `${tab.id}|${snapshot.theme_id}|${geomKey}|${tab.rendered_html.length}|${hashQuick(tab.rendered_html)}`;
     const contentChanged = renderKey !== lastRenderedKey;
     if (contentChanged) {
       lastRenderedKey = renderKey;
       dom.notepadArticle.innerHTML = tab.rendered_html;
+      renderMathInContainer(dom.notepadArticle);
       renderToc(tab.toc);
       paginateA4(tab.rendered_html, snapshot.active_theme);
     } else if (prevMode !== snapshot.view_mode && snapshot.view_mode === 'layout_a4') {
@@ -1596,6 +1645,9 @@
   );
   dom.optCtrlZoom.addEventListener('change', (e) =>
     commitSettingsPatch({ allow_ctrl_zoom_without_shift: e.target.checked })
+  );
+  dom.optTexMath.addEventListener('change', (e) =>
+    commitSettingsPatch({ enable_tex_math: e.target.checked })
   );
   dom.optPaperPreset.addEventListener('change', (e) => {
     const key = e.target.value;

@@ -3,7 +3,7 @@ use crate::file_io::{LineEnding, read_markdown_file, read_mtime, write_markdown_
 use crate::i18n::{
     ResolvedLang, resolve_language, untitled_title, welcome_markdown, welcome_title,
 };
-use crate::markdown::{RenderedMarkdown, TocEntry, render_markdown};
+use crate::markdown::{RenderedMarkdown, TocEntry, render_markdown_with_options};
 use crate::settings::AppSettings;
 use crate::theme::{ThemePreset, ThemeRegistry};
 use serde::{Deserialize, Serialize};
@@ -71,8 +71,8 @@ impl TabState {
         }
     }
 
-    pub fn rerender(&mut self) {
-        self.rendered = render_markdown(&self.disk_content, self.id);
+    pub fn rerender(&mut self, enable_math: bool) {
+        self.rendered = render_markdown_with_options(&self.disk_content, self.id, enable_math);
     }
 }
 
@@ -194,7 +194,8 @@ impl AppState {
         let welcome_id = state.next_tab_id;
         state.next_tab_id += 1;
         let welcome_md = welcome_markdown(resolved_lang);
-        let rendered = render_markdown(welcome_md, welcome_id);
+        let rendered =
+            render_markdown_with_options(welcome_md, welcome_id, state.settings.enable_tex_math);
         state.tabs.push(TabState {
             id: welcome_id,
             file_path: None,
@@ -223,11 +224,13 @@ impl AppState {
         next.sanitize();
         let prev_mode = self.settings.default_view_mode;
         let prev_zoom = self.settings.default_zoom_percent;
+        let prev_math = self.settings.enable_tex_math;
         self.theme_id = next.theme_id.clone();
         if next.default_view_mode != prev_mode {
             self.view_mode = next.default_view_mode;
         }
         let zoom_changed = next.default_zoom_percent != prev_zoom;
+        let math_changed = next.enable_tex_math != prev_math;
         self.settings = next;
 
         let next_zoom = self.settings.default_zoom_percent;
@@ -235,6 +238,7 @@ impl AppState {
             tab.zoom_percent = next_zoom;
         }
 
+        let enable_math = self.settings.enable_tex_math;
         let lang = self.resolved_lang();
         let welcome_md = welcome_markdown(lang);
         let welcome_name = welcome_title(lang);
@@ -243,7 +247,9 @@ impl AppState {
                 tab.title = welcome_name.into();
                 tab.disk_content = welcome_md.to_string();
                 tab.draft_content = welcome_md.to_string();
-                tab.rerender();
+                tab.rerender(enable_math);
+            } else if math_changed {
+                tab.rerender(enable_math);
             }
         }
     }
@@ -301,7 +307,8 @@ impl AppState {
 
         let id = self.next_tab_id;
         self.next_tab_id += 1;
-        let rendered = render_markdown(&loaded.content, id);
+        let rendered =
+            render_markdown_with_options(&loaded.content, id, self.settings.enable_tex_math);
 
         if let Some(parent) = loaded.canonical_path.parent() {
             self.set_base_dir(id, parent.to_path_buf());
@@ -335,7 +342,7 @@ impl AppState {
             ResolvedLang::Ko => "# 새 문서\n\n",
             ResolvedLang::En => "# New Document\n\n",
         };
-        let rendered = render_markdown(initial, id);
+        let rendered = render_markdown_with_options(initial, id, self.settings.enable_tex_math);
         self.tabs.push(TabState {
             id,
             file_path: None,
@@ -432,6 +439,7 @@ impl AppState {
             .to_string();
         let new_parent = canonical.parent().map(Path::to_path_buf);
 
+        let enable_math = self.settings.enable_tex_math;
         let tab_mut = self
             .tab_by_id_mut(id)
             .ok_or(AppError::InvalidTab { tab_id: id })?;
@@ -442,7 +450,7 @@ impl AppState {
         tab_mut.last_mtime = new_mtime;
         tab_mut.externally_modified = false;
         tab_mut.edit_mode = EditMode::ReadOnly;
-        tab_mut.rerender();
+        tab_mut.rerender(enable_math);
 
         if let Some(parent) = new_parent {
             self.set_base_dir(id, parent);
@@ -485,6 +493,7 @@ impl AppState {
             return Ok(GuardOutcome::NeedsConfirmation);
         }
 
+        let enable_math = self.settings.enable_tex_math;
         let loaded = read_markdown_file(&path)?;
         let tab = self
             .tab_by_id_mut(id)
@@ -496,7 +505,7 @@ impl AppState {
         tab.last_mtime = loaded.mtime;
         tab.externally_modified = false;
         tab.edit_mode = EditMode::ReadOnly;
-        tab.rerender();
+        tab.rerender(enable_math);
         Ok(GuardOutcome::Completed)
     }
 
@@ -656,6 +665,7 @@ impl AppState {
 mod tests {
     use super::*;
     use crate::file_io::resolve_tab_asset;
+    use crate::markdown::render_markdown;
     use std::thread;
     use std::time::{Duration, Instant};
     use tempfile::TempDir;

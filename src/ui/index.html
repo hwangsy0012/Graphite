@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Graphite</title>
+  <link rel="stylesheet" href="/katex/katex.min.css" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body data-mode="notepad" data-edit="read_only" data-dark="false" data-page-numbers="true" data-print-white="true" data-notepad-pb="true" data-editor-wrap="true">
@@ -149,7 +150,7 @@
         <div class="options-title-wrap">
           <span class="options-gear">⚙</span>
           <h2 id="opt-modal-title" class="options-title">옵션</h2>
-          <span id="opt-version-badge" class="options-version">v1.0.1</span>
+          <span id="opt-version-badge" class="options-version">v1.0.2</span>
         </div>
         <button id="btn-options-close" class="options-close-btn" aria-label="Close options">×</button>
       </div>
@@ -223,6 +224,14 @@
               <div id="opt-sub-ctrl-zoom" class="opt-sub">끄면 Ctrl + Shift + (±, 휠) 단축키만 동작합니다</div>
             </div>
             <input id="opt-ctrl-zoom" type="checkbox" class="opt-switch" />
+          </label>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-tex-math" class="opt-label">TeX 수식 렌더링 (KaTeX)</div>
+              <div id="opt-sub-tex-math" class="opt-sub">$...$, $$...$$ 및 ```math 블록을 수식으로 조판합니다</div>
+            </div>
+            <input id="opt-tex-math" type="checkbox" class="opt-switch" />
           </label>
         </section>
 
@@ -408,6 +417,7 @@
     </div>
   </footer>
 
+  <script src="/katex/katex.min.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

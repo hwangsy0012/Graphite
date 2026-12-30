@@ -28,6 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 UI_DIR = PROJECT_ROOT / "src" / "ui"
 SAMPLES_DIR = PROJECT_ROOT / "samples"
 ICON_SVG = PROJECT_ROOT / "assets" / "icons" / "graphite.svg"
+KATEX_DIR = PROJECT_ROOT / "assets" / "vendor" / "katex"
 OUT_DIR = PROJECT_ROOT / "verify_out"
 CARGO_LOCAL = PROJECT_ROOT / "cargo-local.ps1"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
@@ -198,8 +199,31 @@ HARNESS_JS = r"""
             })
       )
     );
+    if (document.fonts && document.fonts.ready) {
+      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+    }
     if (window.__graphiteRepaginateNow) window.__graphiteRepaginateNow();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+
+  function measureMath() {
+    const katexCount = document.querySelectorAll('.katex').length;
+    const displayCount = document.querySelectorAll('.math-display .katex').length;
+    const hasErrorHighlight =
+      document.querySelectorAll('.katex-error, .katex [style*="239, 68, 68"], .katex [style*="ef4444" i]').length > 0;
+    const unsafeJsLinks = Array.from(document.querySelectorAll('a[href]')).filter((a) =>
+      /^\s*javascript:/i.test(a.getAttribute('href') || '')
+    ).length;
+    const scriptCount = document.querySelectorAll('#notepad-article script, #layout-view script').length;
+    let katexFontCount = 0;
+    if (document.fonts) {
+      for (const f of document.fonts) {
+        if (f.status === 'loaded' && /^KaTeX_/i.test(f.family.replace(/['"]/g, ''))) {
+          katexFontCount += 1;
+        }
+      }
+    }
+    return { katexCount, displayCount, katexFontCount, hasErrorHighlight, unsafeJsLinks, scriptCount };
   }
 
   async function runScenario() {
@@ -294,7 +318,8 @@ HARNESS_JS = r"""
       const paperPresetVisible = document.getElementById('opt-paper-preset').getBoundingClientRect().width > 0;
       const paperWidthVisible = document.getElementById('opt-paper-width').getBoundingClientRect().width > 0;
       const marginTopVisible = document.getElementById('opt-margin-top').getBoundingClientRect().width > 0;
-      emitReport({ scenario, modalVisible, secCount, paperPresetVisible, paperWidthVisible, marginTopVisible, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, editionText: document.getElementById('opt-edition-pill').textContent });
+      const texMathVisible = document.getElementById('opt-tex-math').getBoundingClientRect().width > 0;
+      emitReport({ scenario, modalVisible, secCount, paperPresetVisible, paperWidthVisible, marginTopVisible, texMathVisible, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, editionText: document.getElementById('opt-edition-pill').textContent });
     } else if (scenario === 'options_en') {
       snap.view_mode = 'layout_a4';
       snap.resolved_lang = 'en';
@@ -320,7 +345,28 @@ HARNESS_JS = r"""
       const paperPresetVisible = document.getElementById('opt-paper-preset').getBoundingClientRect().width > 0;
       const paperWidthVisible = document.getElementById('opt-paper-width').getBoundingClientRect().width > 0;
       const marginTopVisible = document.getElementById('opt-margin-top').getBoundingClientRect().width > 0;
-      emitReport({ scenario, modalVisible, secCount, paperPresetVisible, paperWidthVisible, marginTopVisible, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, modeNotepadText: document.getElementById('btn-mode-notepad').textContent, statusText: document.getElementById('status-mode-pill').textContent, optTitle: document.getElementById('opt-modal-title').textContent });
+      const texMathVisible = document.getElementById('opt-tex-math').getBoundingClientRect().width > 0;
+      emitReport({ scenario, modalVisible, secCount, paperPresetVisible, paperWidthVisible, marginTopVisible, texMathVisible, optBtnText: document.getElementById('lbl-options').textContent, editBtnText: document.getElementById('btn-enter-edit').textContent, modeNotepadText: document.getElementById('btn-mode-notepad').textContent, statusText: document.getElementById('status-mode-pill').textContent, optTitle: document.getElementById('opt-modal-title').textContent });
+    } else if (scenario === 'math_notepad_100') {
+      snap.view_mode = 'notepad';
+      snap.active_tab.zoom_percent = 100;
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      emitReport({ scenario, math: measureMath() });
+    } else if (scenario === 'math_layout_a4') {
+      snap.view_mode = 'layout_a4';
+      snap.active_tab.zoom_percent = 100;
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      emitReport({ scenario, a4: measureA4Sheets(), math: measureMath() });
+    } else if (scenario === 'math_dark_theme') {
+      snap.view_mode = 'layout_a4';
+      snap.active_tab.zoom_percent = 100;
+      snap.theme_id = 'graphite-dark';
+      snap.active_theme = snap.themes.find((t) => t.id === 'graphite-dark');
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      emitReport({ scenario, a4: measureA4Sheets(), math: measureMath(), darkAttr: document.body.dataset.dark });
     } else if (scenario === 'letter_preset') {
       snap.view_mode = 'layout_a4';
       snap.active_tab.zoom_percent = 100;
@@ -385,6 +431,20 @@ def make_handler(snapshots: dict[str, str]):
             if path == "/graphite.svg":
                 self._send(200, "image/svg+xml", ICON_SVG.read_bytes())
                 return
+            if path == "/katex/katex.min.js":
+                self._send(200, "application/javascript; charset=utf-8", (KATEX_DIR / "katex.min.js").read_bytes())
+                return
+            if path == "/katex/katex.min.css":
+                self._send(200, "text/css; charset=utf-8", (KATEX_DIR / "katex.min.css").read_bytes())
+                return
+            if path.startswith("/katex/fonts/"):
+                fname = path[len("/katex/fonts/"):]
+                fpath = (KATEX_DIR / "fonts" / fname).resolve()
+                if fpath.is_file() and str(fpath).startswith(str((KATEX_DIR / "fonts").resolve())):
+                    self._send(200, "font/woff2", fpath.read_bytes())
+                    return
+                self._send(404, "text/plain", b"font not found")
+                return
             if path.startswith("/asset/"):
                 parts = path[len("/asset/"):].split("/", 1)
                 if len(parts) == 2:
@@ -441,26 +501,42 @@ def edge_dump_report(url: str) -> dict:
         EDGE_EXE,
         "--headless=new",
         "--disable-gpu",
+        "--disable-extensions",
+        "--disable-background-networking",
         "--no-first-run",
         "--no-default-browser-check",
-        f"--user-data-dir={EDGE_USER_DATA}",
         "--window-size=1320,880",
-        "--virtual-time-budget=8000",
+        "--virtual-time-budget=12000",
         "--dump-dom",
         url,
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
-    m = re.search(r'<pre id="__verify_report"[^>]*>(.*?)</pre>', proc.stdout, flags=re.DOTALL)
-    if not m:
-        raise RuntimeError(f"Could not find __verify_report in DOM for {url} (rc={proc.returncode}, stdout_len={len(proc.stdout)}, stderr={proc.stderr[:300]!r})")
-    raw = (
-        m.group(1)
-        .replace("&quot;", '"')
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&amp;", "&")
-    )
-    return json.loads(raw)
+    last_err = ""
+    for attempt in range(3):
+        prof = tempfile.mkdtemp(prefix="graphite_edge_rep_")
+        try:
+            proc = subprocess.run(
+                cmd[:-1] + [f"--user-data-dir={prof}", url],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=60,
+            )
+            m = re.search(r'<pre id="__verify_report"[^>]*>(.*?)</pre>', proc.stdout, flags=re.DOTALL)
+            if m:
+                raw = (
+                    m.group(1)
+                    .replace("&quot;", '"')
+                    .replace("&lt;", "<")
+                    .replace("&gt;", ">")
+                    .replace("&amp;", "&")
+                )
+                return json.loads(raw)
+            last_err = f"Could not find __verify_report in DOM for {url} (attempt={attempt+1}, rc={proc.returncode}, stdout_len={len(proc.stdout)}, stderr={proc.stderr[:300]!r})"
+        finally:
+            shutil.rmtree(prof, ignore_errors=True)
+        time.sleep(0.4)
+    raise RuntimeError(last_err)
 
 
 def edge_print_pdf(url: str, out_pdf: Path):
@@ -499,10 +575,12 @@ def main() -> int:
     print("[verify_ui] Exporting exact Rust UiSnapshot JSONs...")
     guide_snap = run_snapshot("samples/01_graphite_guide.md")
     stress_snap = run_snapshot("samples/02_pagination_stress.md")
+    math_snap = run_snapshot("samples/04_tex_math_showcase.md")
 
     snapshots = {
         "guide": json.dumps(guide_snap, ensure_ascii=False),
         "stress": json.dumps(stress_snap, ensure_ascii=False),
+        "math": json.dumps(math_snap, ensure_ascii=False),
     }
 
     handler = make_handler(snapshots)
@@ -530,6 +608,9 @@ def main() -> int:
             ("guide", "options_en", "12_options_en.png"),
             ("guide", "letter_preset", "13_letter_preset.png"),
             ("guide", "custom_paper_margins", "14_custom_paper_margins.png"),
+            ("math", "math_notepad_100", "16_math_notepad.png"),
+            ("math", "math_layout_a4", "17_math_layout_a4.png"),
+            ("math", "math_dark_theme", "19_math_dark_theme.png"),
         ]
 
         for doc_key, sc_name, png_name in scenarios:
@@ -550,6 +631,12 @@ def main() -> int:
         custom_pdf_path = OUT_DIR / "15_print_custom_160x220.pdf"
         print("[verify_ui] Generating real Custom 160x220mm Print PDF ...")
         edge_print_pdf(custom_pdf_url, custom_pdf_path)
+
+        # Print-to-PDF from TeX math showcase in A4 Layout Mode
+        math_pdf_url = f"http://127.0.0.1:{port}/scenario/math/math_layout_a4"
+        math_pdf_path = OUT_DIR / "18_print_math_a4.pdf"
+        print("[verify_ui] Generating real TeX Math A4 Print PDF ...")
+        edge_print_pdf(math_pdf_url, math_pdf_path)
 
         # ================= Assertions =================
         n100 = reports["notepad_100"]["notepad"]
@@ -606,9 +693,9 @@ def main() -> int:
         oen = reports["options_en"]
         print(f"  [Options KO] visible={oko['modalVisible']} sections={oko['secCount']} btn={oko['optBtnText']} edition={oko['editionText']}")
         print(f"  [Options EN] visible={oen['modalVisible']} sections={oen['secCount']} btn={oen['optBtnText']} title={oen['optTitle']} edit={oen['editBtnText']} status={oen['statusText']}")
-        if not (oko["modalVisible"] and oko["secCount"] == 4 and oko["optBtnText"] == "옵션" and oko["editionText"] == "포터블 모드" and oko["paperPresetVisible"] and oko["paperWidthVisible"] and oko["marginTopVisible"]):
+        if not (oko["modalVisible"] and oko["secCount"] == 4 and oko["optBtnText"] == "옵션" and oko["editionText"] == "포터블 모드" and oko["paperPresetVisible"] and oko["paperWidthVisible"] and oko["marginTopVisible"] and oko["texMathVisible"]):
             failures.append(f"Options KO check failed: {oko}")
-        if not (oen["modalVisible"] and oen["secCount"] == 4 and oen["optBtnText"] == "Options" and oen["optTitle"] == "Options" and oen["editBtnText"] == "Edit Mode" and oen["statusText"] == "Read-Only" and oen["paperPresetVisible"] and oen["paperWidthVisible"] and oen["marginTopVisible"]):
+        if not (oen["modalVisible"] and oen["secCount"] == 4 and oen["optBtnText"] == "Options" and oen["optTitle"] == "Options" and oen["editBtnText"] == "Edit Mode" and oen["statusText"] == "Read-Only" and oen["paperPresetVisible"] and oen["paperWidthVisible"] and oen["marginTopVisible"] and oen["texMathVisible"]):
             failures.append(f"Options EN check failed: {oen}")
 
         px_per_mm = 96.0 / 25.4
@@ -662,6 +749,33 @@ def main() -> int:
             failures.append(f"Custom PDF unexpectedly tiny: {custom_pdf_size} bytes")
         if not mbox or abs(mbox[0] - exp_w_pt) > 3.0 or abs(mbox[1] - exp_h_pt) > 3.0:
             failures.append(f"Custom PDF MediaBox mismatch: got {mbox}, expected {exp_w_pt:.1f}x{exp_h_pt:.1f} pt")
+
+        mn = reports["math_notepad_100"]["math"]
+        print(f"  [Math Notepad] katex={mn['katexCount']} display={mn['displayCount']} fontsLoaded={mn['katexFontCount']} errHighlight={mn['hasErrorHighlight']} jsLinks={mn['unsafeJsLinks']} scripts={mn['scriptCount']}")
+        if mn["katexCount"] < 10 or mn["displayCount"] < 3:
+            failures.append(f"Math Notepad expected >=10 katex & >=3 display nodes: {mn}")
+        if mn["katexFontCount"] < 1:
+            failures.append(f"KaTeX woff2 fonts did not load in document.fonts: {mn}")
+        if mn["unsafeJsLinks"] != 0 or mn["scriptCount"] != 0:
+            failures.append(f"Math XSS guard failed: {mn}")
+        if not mn["hasErrorHighlight"]:
+            failures.append(f"Expected graceful KaTeX error highlight for \\unknowncmd: {mn}")
+
+        ml = reports["math_layout_a4"]
+        mla, mlm = ml["a4"], ml["math"]
+        print(f"  [Math A4] pages={mla['pageCount']} katex={mlm['katexCount']} overflows={mla['overflowPages']}")
+        if mla["pageCount"] < 2 or mlm["katexCount"] < 10 or mla["overflowPages"]:
+            failures.append(f"Math A4 layout check failed: {ml}")
+
+        mdk = reports["math_dark_theme"]
+        print(f"  [Math Dark] dark={mdk['darkAttr']} pages={mdk['a4']['pageCount']} katex={mdk['math']['katexCount']} overflows={mdk['a4']['overflowPages']}")
+        if mdk["darkAttr"] != "true" or mdk["math"]["katexCount"] < 10 or mdk["a4"]["overflowPages"]:
+            failures.append(f"Math dark theme check failed: {mdk}")
+
+        math_pdf_size = math_pdf_path.stat().st_size
+        print(f"  [Math PDF] {math_pdf_path.name} ({math_pdf_size:,} bytes)")
+        if math_pdf_size < 20_000:
+            failures.append(f"Math PDF unexpectedly tiny: {math_pdf_size} bytes")
 
         (OUT_DIR / "reports.json").write_text(json.dumps(reports, ensure_ascii=False, indent=2), encoding="utf-8")
 

@@ -2,6 +2,18 @@
 
 All notable changes to **Graphite** are documented in this file.
 
+## [1.0.2] — 2026-12-30
+
+**오프라인 TeX 수식 지원 (KaTeX v0.19.5 내장) / Offline TeX Math Support (Bundled KaTeX v0.19.5)**
+
+### Added
+- **Bundled Offline KaTeX v0.19.5 Engine**: Embedded trimmed `woff2`-only KaTeX assets (`katex.min.js`, `katex.min.css`, and 20 `.woff2` math fonts, ~556 KB total) directly into the single executable via `src/ui/katex.rs` and served over Graphite's `graphite://` custom protocol (`/katex/...`).
+- **Inline, Display & Fenced TeX Math**: Enabled `pulldown-cmark::Options::ENABLE_MATH` plus fenced ```` ```math ```` block parsing in `src/markdown.rs` while keeping ```` ```latex ````, code spans (`` `$100` ``), and fenced source blocks literal. Headings retain math text in the TOC outline.
+- **Options Toggle (`enable_tex_math`)**: Added `TeX 수식 렌더링 (KaTeX)` / `Render TeX math (KaTeX)` toggle (default `true`) inside Options (`Ctrl + ,`) for users who prefer disabling `$...$` math parsing on currency-heavy documents.
+- **Pagination-Aware & Print-Safe Math Layout**: KaTeX renders inside `#a4-measure-content` **before** sheet height measurement (and re-paginates once `document.fonts.ready` settles), with full dark-theme contrast and clean `@media print` output.
+- **Security Hardening**: Configured KaTeX with `trust: false`, `throwOnError: false`, `output: 'html'` and restricted `ammonia` classes to `math` / `math-display`, neutralizing `\href{javascript:...}` and `<script>` inside math expressions.
+- **New Sample & Tests**: Added `samples/04_tex_math_showcase.md`, Rust unit/integration tests covering math parsing, XSS safety, and embedded woff2 font integrity, plus 3 new Headless Edge scenarios & real math PDF check in `tools/verify_ui.py`.
+
 ## [1.0.1] — 2026-12-30
 
 **모더니즘 마크다운 뷰어 · 인쇄 스튜디오 / Modernist Markdown Viewer & Print Studio**

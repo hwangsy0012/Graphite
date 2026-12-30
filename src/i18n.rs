@@ -75,6 +75,7 @@ pub const WELCOME_MARKDOWN_KO: &str = r#"# Graphite에 오신 것을 환영합�
 | **레이아웃 모드** | 기본 **A4**(`210×297 mm`) 및 규격/커스텀 용지 단위 자동 분할 | 줄바꿈·페이지 분할 고정, **종이 자체가 확대/축소** |
 
 - 두 모드는 **동일한 6종 타이포그래피 테마**(글꼴 종류·크기·문단 너비·문장 너비)를 공유합니다.
+- **오프라인 TeX 수식(KaTeX v0.19.5 내장)**: 인라인 `$E = mc^2$`, 블록 `$$...$$`, ```` ```math ```` 펜스 블록을 인터넷 없이 선명하게 조판합니다. (옵션에서 끄기 가능)
 - **옵션(`Ctrl + ,`)** 메뉴에서 **용지 크기 프리셋**(A4, A3, A5, B5, Letter, Legal, Executive), **사용자 지정 가로 × 세로(mm)**, **상·하·좌·우 4면 여백(mm)**을 자유롭게 조정할 수 있습니다.
 - **그래파이트 다크** 테마를 선택해도 실제 프린터 출력 시에는 자동으로 **백색 용지** 배색으로 전환되어 잉크를 아낍니다.
 
@@ -139,6 +140,7 @@ Open `.md` files from the top toolbar, or drag and drop them directly onto the w
 | **Layout Mode** | Automatic sheet pagination (**A4** default + presets & custom size) | Line & page breaks stay fixed, **paper sheets scale** |
 
 - Both modes share the exact same **6 typography themes** (font family, size, paragraph width, sentence measure, line height).
+- **Offline TeX Math (bundled KaTeX v0.19.5)**: Typesets inline `$E = mc^2$`, display `$$...$$`, and fenced ```` ```math ```` blocks offline with crisp print quality (toggleable in Options).
 - Open **Options (`Ctrl + ,`)** to switch paper presets (**A4, A3, A5, B5, Letter, Legal, Executive**), enter custom **Width × Height (mm)**, and fine-tune **Top / Bottom / Left / Right margins (mm)**.
 - When printing with **Graphite Dark** active, pages automatically convert to crisp **white paper** to save ink (configurable in Options).
 

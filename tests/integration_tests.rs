@@ -32,6 +32,15 @@ fn all_sample_documents_render_cleanly_with_expected_tocs() {
     let sec = fs::read_to_string(sample_path("03_security_and_edge_cases.md")).expect("read sec");
     let r3 = render_markdown(&sec, 3);
     assert!(r3.toc.len() >= 4);
+
+    let math = fs::read_to_string(sample_path("04_tex_math_showcase.md")).expect("read math");
+    let r4 = render_markdown(&math, 4);
+    assert!(r4.toc.len() >= 4);
+    assert!(r4.html.contains("math-inline"));
+    assert!(r4.html.contains("math-display"));
+    assert!(r4.html.contains("<code>$100</code>"));
+    assert!(r4.html.contains(r#"<code class="language-latex">"#));
+    assert!(!r4.html.to_ascii_lowercase().contains("<script"));
 }
 
 #[test]

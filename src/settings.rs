@@ -86,6 +86,7 @@ pub struct AppSettings {
     pub show_a4_page_numbers: bool,
     pub force_white_paper_on_print: bool,
     pub show_pagebreak_hint_in_notepad: bool,
+    pub enable_tex_math: bool,
     pub confirm_unsaved_discard: bool,
     pub watch_external_changes: bool,
     pub editor_tab_size: u8,
@@ -112,6 +113,7 @@ impl Default for AppSettings {
             show_a4_page_numbers: true,
             force_white_paper_on_print: true,
             show_pagebreak_hint_in_notepad: true,
+            enable_tex_math: true,
             confirm_unsaved_discard: true,
             watch_external_changes: true,
             editor_tab_size: 4,
@@ -426,6 +428,7 @@ mod tests {
         assert_eq!(loaded.paper_preset, PaperPreset::A4);
         assert_eq!(loaded.resolved_paper_mm(), (210.0, 297.0));
         assert!(!loaded.use_custom_margins);
+        assert!(loaded.enable_tex_math);
         assert_eq!(loaded.margin_top_mm, 20.0);
         assert_eq!(loaded.margin_bottom_mm, 20.0);
         assert_eq!(loaded.margin_left_mm, 20.0);
@@ -455,6 +458,7 @@ mod tests {
             show_a4_page_numbers: false,
             force_white_paper_on_print: false,
             show_pagebreak_hint_in_notepad: false,
+            enable_tex_math: false,
             confirm_unsaved_discard: false,
             watch_external_changes: false,
             editor_tab_size: 2,
