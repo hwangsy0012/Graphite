@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/katex/katex.min.css" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body data-mode="notepad" data-edit="read_only" data-dark="false" data-page-numbers="true" data-print-white="true" data-notepad-pb="true" data-editor-wrap="true">
+<body data-mode="notepad" data-edit="read_only" data-dark="false" data-page-numbers="true" data-print-white="true" data-notepad-pb="true" data-editor-wrap="true" data-comfortable-width="true">
   <!-- Top Window Chrome (hidden on print) -->
   <header class="app-chrome no-print">
     <!-- Row 1: Tab Strip -->
@@ -50,6 +50,10 @@
           <button id="btn-mode-notepad" class="mode-btn active" title="메모장 모드 (연속 리플로우)">메모장 모드</button>
           <button id="btn-mode-layout" class="mode-btn" title="레이아웃 모드 (A4 210×297mm)">레이아웃 모드 (A4)</button>
         </div>
+
+        <button id="btn-comfortable-width" class="tool-btn comfortable-width-btn active" aria-pressed="true" title="읽기 좋은 폭 사용 (해제 시 창 좌우 폭 전체 사용)">
+          <span id="lbl-comfortable-width">읽기 좋은 폭</span>
+        </button>
 
         <label class="theme-picker" title="메모장·레이아웃 공유 테마">
           <span id="lbl-theme" class="theme-label">테마</span>
@@ -155,7 +159,7 @@
         <div class="options-title-wrap">
           <span class="options-gear">⚙</span>
           <h2 id="opt-modal-title" class="options-title">옵션</h2>
-          <span id="opt-version-badge" class="options-version">v1.0.3</span>
+          <span id="opt-version-badge" class="options-version">v1.0.4</span>
         </div>
         <button id="btn-options-close" class="options-close-btn" aria-label="Close options">×</button>
       </div>
@@ -214,6 +218,14 @@
               <span id="opt-default-zoom-val" class="opt-range-val">100%</span>
             </div>
           </div>
+
+          <label class="opt-row opt-toggle-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-comfort-width" class="opt-label">메모장 모드 읽기 좋은 폭 사용</div>
+              <div id="opt-sub-comfort-width" class="opt-sub">끄면 창 좌우 폭 전체에 맞춰 내용이 나열됩니다</div>
+            </div>
+            <input id="opt-comfortable-width" type="checkbox" class="opt-switch" />
+          </label>
 
           <label class="opt-row opt-toggle-row">
             <div class="opt-row-text">

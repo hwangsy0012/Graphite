@@ -234,7 +234,41 @@ HARNESS_JS = r"""
       snap.active_tab.zoom_percent = 100;
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
-      emitReport({ scenario, notepad: measureNotepadLines() });
+      const cwBtn = document.getElementById('btn-comfortable-width');
+      const toolbar = document.querySelector('.toolbar');
+      emitReport({
+        scenario,
+        notepad: measureNotepadLines(),
+        comfortBtnVisible: cwBtn.getBoundingClientRect().width > 0,
+        comfortBtnActive: cwBtn.classList.contains('active'),
+        toolbarHeight: toolbar.getBoundingClientRect().height,
+      });
+    } else if (scenario === 'notepad_full_width') {
+      snap.view_mode = 'notepad';
+      snap.active_tab.zoom_percent = 100;
+      snap.settings.use_comfortable_width = false;
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      const cwBtn = document.getElementById('btn-comfortable-width');
+      emitReport({
+        scenario,
+        notepad: measureNotepadLines(),
+        comfortBtnVisible: cwBtn.getBoundingClientRect().width > 0,
+        comfortBtnActive: cwBtn.classList.contains('active'),
+      });
+    } else if (scenario === 'fullscreen_layout_1920') {
+      snap.view_mode = 'layout_a4';
+      snap.fullscreen = true;
+      snap.active_tab.zoom_percent = 100;
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      const cwBtn = document.getElementById('btn-comfortable-width');
+      emitReport({
+        scenario,
+        a4: measureA4Sheets(),
+        comfortBtnVisible: cwBtn.getBoundingClientRect().width > 0,
+        fullscreenBtnText: document.getElementById('btn-fullscreen').textContent,
+      });
     } else if (scenario === 'notepad_160') {
       snap.view_mode = 'notepad';
       snap.active_tab.zoom_percent = 160;
@@ -246,7 +280,8 @@ HARNESS_JS = r"""
       snap.active_tab.zoom_percent = 100;
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
-      emitReport({ scenario, a4: measureA4Sheets() });
+      const cwBtn = document.getElementById('btn-comfortable-width');
+      emitReport({ scenario, a4: measureA4Sheets(), comfortBtnVisible: cwBtn.getBoundingClientRect().width > 0 });
     } else if (scenario === 'a4_150') {
       snap.view_mode = 'layout_a4';
       snap.active_tab.zoom_percent = 150;
@@ -546,7 +581,7 @@ def make_handler(snapshots: dict[str, str]):
     return Handler
 
 
-def edge_screenshot(url: str, out_png: Path):
+def edge_screenshot(url: str, out_png: Path, window_size: str = "1320,880"):
     cmd = [
         EDGE_EXE,
         "--headless=new",
@@ -554,7 +589,7 @@ def edge_screenshot(url: str, out_png: Path):
         "--no-first-run",
         "--no-default-browser-check",
         f"--user-data-dir={EDGE_USER_DATA}",
-        "--window-size=1320,880",
+        f"--window-size={window_size}",
         "--virtual-time-budget=8000",
         f"--screenshot={out_png}",
         url,
@@ -564,7 +599,7 @@ def edge_screenshot(url: str, out_png: Path):
         raise RuntimeError(f"Edge screenshot failed ({out_png.name}): {proc.stderr}")
 
 
-def edge_dump_report(url: str) -> dict:
+def edge_dump_report(url: str, window_size: str = "1320,880") -> dict:
     cmd = [
         EDGE_EXE,
         "--headless=new",
@@ -573,7 +608,7 @@ def edge_dump_report(url: str) -> dict:
         "--disable-background-networking",
         "--no-first-run",
         "--no-default-browser-check",
-        "--window-size=1320,880",
+        f"--window-size={window_size}",
         "--virtual-time-budget=12000",
         "--dump-dom",
         url,
@@ -682,15 +717,18 @@ def main() -> int:
             ("math", "math_layout_a4", "17_math_layout_a4.png"),
             ("math", "math_dark_theme", "19_math_dark_theme.png"),
             ("links", "links_and_folder_nav", "20_url_confirm_modal.png"),
+            ("guide", "notepad_full_width", "21_notepad_full_width.png"),
+            ("guide", "fullscreen_layout_1920", "22_fullscreen_1920.png"),
         ]
 
         for doc_key, sc_name, png_name in scenarios:
             url = f"http://127.0.0.1:{port}/scenario/{doc_key}/{sc_name}"
+            win_sz = "1920,1080" if sc_name == "fullscreen_layout_1920" else "1320,880"
             print(f"[verify_ui] Running {doc_key}/{sc_name} ...")
-            rep = edge_dump_report(url)
+            rep = edge_dump_report(url, window_size=win_sz)
             reports[sc_name] = rep
             shot_url = url + ("?mode=shot" if sc_name == "links_and_folder_nav" else "")
-            edge_screenshot(shot_url, OUT_DIR / png_name)
+            edge_screenshot(shot_url, OUT_DIR / png_name, window_size=win_sz)
 
         # Print-to-PDF from Graphite Dark theme to verify auto white-paper print conversion
         pdf_url = f"http://127.0.0.1:{port}/scenario/stress/print_dark"
@@ -870,6 +908,26 @@ def main() -> int:
             and ln["sentAfterConfirm"] == 1
         ):
             failures.append(f"URL confirm modal check failed: {ln}")
+
+        np100_rep = reports["notepad_100"]
+        npfw_rep = reports["notepad_full_width"]
+        a4_rep = reports["a4_100"]
+        fs_rep = reports["fullscreen_layout_1920"]
+        print(
+            f"  [Comfort Width] on_vis={np100_rep['comfortBtnVisible']} on_act={np100_rep['comfortBtnActive']} w={np100_rep['notepad']['artWidthPx']:.0f}px "
+            f"toolbarH={np100_rep['toolbarHeight']:.0f}px | off_w={npfw_rep['notepad']['artWidthPx']:.0f}px "
+            f"| layout_vis={a4_rep['comfortBtnVisible']} | fs1920_btn='{fs_rep['fullscreenBtnText']}' fs_vis={fs_rep['comfortBtnVisible']}"
+        )
+        if not (np100_rep["comfortBtnVisible"] and np100_rep["comfortBtnActive"] and np100_rep["notepad"]["artWidthPx"] < 900):
+            failures.append(f"Comfortable width ON check failed: {np100_rep}")
+        if np100_rep["toolbarHeight"] > 52:
+            failures.append(f"Toolbar wrapped to two lines at 1320px: height={np100_rep['toolbarHeight']}")
+        if not (npfw_rep["comfortBtnVisible"] and not npfw_rep["comfortBtnActive"] and npfw_rep["notepad"]["artWidthPx"] >= 1200):
+            failures.append(f"Comfortable width OFF (full-width) check failed: {npfw_rep}")
+        if a4_rep["comfortBtnVisible"]:
+            failures.append("Comfortable width button MUST be hidden in Layout Mode!")
+        if not (fs_rep["fullscreenBtnText"] == "창 화면" and not fs_rep["comfortBtnVisible"] and not fs_rep["a4"]["overflowPages"] and fs_rep["a4"]["sheetInnerWidthPx"] > 780):
+            failures.append(f"Fullscreen 1920x1080 Layout check failed: {fs_rep}")
 
         (OUT_DIR / "reports.json").write_text(json.dumps(reports, ensure_ascii=False, indent=2), encoding="utf-8")
 

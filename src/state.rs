@@ -675,6 +675,14 @@ impl AppState {
         self.fullscreen = !self.fullscreen;
     }
 
+    pub fn set_fullscreen(&mut self, value: bool) {
+        self.fullscreen = value;
+    }
+
+    pub fn toggle_comfortable_width(&mut self) {
+        self.settings.use_comfortable_width = !self.settings.use_comfortable_width;
+    }
+
     pub fn has_any_dirty_tabs(&self) -> bool {
         self.tabs.iter().any(TabState::is_dirty)
     }
@@ -1039,6 +1047,18 @@ mod tests {
         assert_eq!(state.active_tab_id, Some(new_id));
         assert_eq!(state.active_tab().unwrap().title, "b.md");
         assert_eq!(frag.as_deref(), Some("top"));
+    }
+
+    #[test]
+    fn toggle_comfortable_width_updates_settings_and_snapshot() {
+        let mut state = AppState::new_with_welcome();
+        assert!(state.settings.use_comfortable_width);
+        assert!(state.snapshot().settings.use_comfortable_width);
+        state.toggle_comfortable_width();
+        assert!(!state.settings.use_comfortable_width);
+        assert!(!state.snapshot().settings.use_comfortable_width);
+        state.toggle_comfortable_width();
+        assert!(state.settings.use_comfortable_width);
     }
 
     #[test]

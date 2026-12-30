@@ -75,6 +75,7 @@ pub struct AppSettings {
     pub default_zoom_percent: u16,
     pub open_toc_on_startup: bool,
     pub allow_ctrl_zoom_without_shift: bool,
+    pub use_comfortable_width: bool,
     pub paper_preset: PaperPreset,
     pub paper_width_mm: f32,
     pub paper_height_mm: f32,
@@ -102,6 +103,7 @@ impl Default for AppSettings {
             default_zoom_percent: ZOOM_DEFAULT,
             open_toc_on_startup: false,
             allow_ctrl_zoom_without_shift: true,
+            use_comfortable_width: true,
             paper_preset: PaperPreset::A4,
             paper_width_mm: 210.0,
             paper_height_mm: 297.0,
@@ -429,6 +431,7 @@ mod tests {
         assert_eq!(loaded.resolved_paper_mm(), (210.0, 297.0));
         assert!(!loaded.use_custom_margins);
         assert!(loaded.enable_tex_math);
+        assert!(loaded.use_comfortable_width);
         assert_eq!(loaded.margin_top_mm, 20.0);
         assert_eq!(loaded.margin_bottom_mm, 20.0);
         assert_eq!(loaded.margin_left_mm, 20.0);
@@ -447,6 +450,7 @@ mod tests {
             default_zoom_percent: 120,
             open_toc_on_startup: true,
             allow_ctrl_zoom_without_shift: false,
+            use_comfortable_width: false,
             paper_preset: PaperPreset::Custom,
             paper_width_mm: 160.0,
             paper_height_mm: 220.0,

@@ -2,12 +2,12 @@
   <img src="assets/icons/graphite-256.png" alt="Graphite icon" width="112" />
 </p>
 
-<h1 align="center">Graphite <small>v1.0.3</small></h1>
+<h1 align="center">Graphite <small>v1.0.4</small></h1>
 
 <p align="center">
   <strong>모더니즘 마크다운 뷰어 · 인쇄 스튜디오</strong><br />
   <strong>Modernist Markdown Viewer &amp; Print Studio</strong><br />
-  <a href="#한국어">한국어</a> · <a href="#english">English</a> · <a href="https://github.com/hwangsy0012/Graphite/releases/tag/v1.0.3">Releases</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="#한국어">한국어</a> · <a href="#english">English</a> · <a href="https://github.com/hwangsy0012/Graphite/releases/tag/v1.0.4">Releases</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
@@ -16,12 +16,12 @@
 
 **Graphite**는 Rust(`tao`, `wry`/WebView2, `pulldown-cmark`, `ammonia`, `rfd`)로 제작된 가볍고 정밀한 Windows용 **모더니즘 마크다운 뷰어 · 인쇄 스튜디오**(`.md`, `.markdown`)입니다.
 
-### 다운로드 (`v1.0.3`)
+### 다운로드 (`v1.0.4`)
 
 | 구분 | 파일명 | 설명 |
 | :--- | :--- | :--- |
-| **설치 버전 (Setup)** | [Graphite_Setup_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_Setup_v1.0.3.exe) | 시작 메뉴·바탕화면 바로가기, `.md` 연결 프로그램 등록, 제거 프로그램 포함 (관리자 권한 불필요) |
-| **포터블 버전 (Portable)** | [Graphite_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_v1.0.3.exe) | 설치 없이 즉시 실행 가능한 단일 파일 (설정은 실행 파일 옆 `graphite.settings.json`에 저장) |
+| **설치 버전 (Setup)** | [Graphite_Setup_v1.0.4.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.4/Graphite_Setup_v1.0.4.exe) | 시작 메뉴·바탕화면 바로가기, `.md` 연결 프로그램 등록, 제거 프로그램 포함 (관리자 권한 불필요) |
+| **포터블 버전 (Portable)** | [Graphite_v1.0.4.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.4/Graphite_v1.0.4.exe) | 설치 없이 즉시 실행 가능한 단일 파일 (설정은 실행 파일 옆 `graphite.settings.json`에 저장) |
 
 ### 실행 가능 환경 (Windows 호환성)
 
@@ -45,7 +45,7 @@
   - 로컬 `.md` 파일 링크(상대경로·절대경로·`file:///...`)는 **새 탭**으로 열리며, 이미 열려 있으면 해당 탭으로 이동합니다(비-Markdown 실행/시스템 파일 차단).
   - 웹 URL(`http://`, `https://`, `mailto:`)은 **`연결할까요?`** 팝업 알림에서 주소를 확인한 뒤 **`[연결]`** 을 누를 때만 Windows 기본 웹 브라우저로 열리며, **`[취소]`** 를 누르면 열지 않습니다.
 - **듀얼 열람 모드**:
-  - **메모장 모드**: 페이지 경계 없이 연속 출력되며, 확대 시 고정된 문장 너비 안에서 글꼴이 커지고 **한 줄당 글자 수가 줄어듭니다**.
+  - **메모장 모드**: 페이지 경계 없이 연속 출력되며, 확대 시 고정된 문장 너비 안에서 글꼴이 커지고 **한 줄당 글자 수가 줄어듭니다**. 상단 **`[읽기 좋은 폭]`** 버튼(레이아웃 모드에서는 숨김)을 해제하면 창의 좌우 폭 전체에 맞춰 내용이 넓게 나열됩니다.
   - **레이아웃 모드 (기본 A4 + 프리셋·커스텀 용지)**: 기본 **A4(`210 × 297 mm`)** 외에 **A3, A5, B5(JIS), US Letter, US Legal, Executive** 프리셋과 **사용자 지정 가로 × 세로(`80–600 mm`)**, 가로/세로 방향 전환(`⇄`), **상·하·좌·우 4면 개별 여백(`0–80 mm`)**을 옵션에서 조정할 수 있습니다. 제목 고립 방지, 표 `thead` 복제 분할, 코드 블록 분할, `<!-- pagebreak -->`, 로컬 상대경로 이미지를 지원하며, 확대 시 **종이 시트 자체가 커집니다**.
 - **6종 공유 타이포그래피 테마**: 메모장 모드와 레이아웃 모드가 동일한 글꼴, 크기, 문단 너비, 문장 너비, 줄간격을 공유하며, *그래파이트 다크* 테마는 인쇄 시 자동으로 백색 용지로 전환됩니다.
 - **완전 오프라인 TeX 수식 조판 (KaTeX v0.19.5 내장)**: 단일 실행 파일에 KaTeX JS/CSS 및 `.woff2` 수학 폰트 20종을 내장하여 인라인(`$...$`), 디스플레이(`$$...$$`), 정렬 수식(`\begin{aligned}`), 행렬, ```` ```math ```` 펜스 블록을 인터넷 없이 고품질로 렌더링하고 1:1 인쇄에 반영합니다. `trust: false` 및 `ammonia` 정제로 수식 내 XSS를 차단하며, 옵션(`Ctrl + ,`)에서 켜고 끌 수 있습니다.
@@ -70,7 +70,7 @@
 | `Ctrl + Shift + O` | 목차(Outline) 패널 토글 |
 | `Ctrl + S` | 명시적 저장 (편집 모드에서 읽기 전용 복귀) |
 | `Ctrl + P` | Windows 네이티브 인쇄 (선택한 용지·여백 그대로 출력) |
-| `F5` / `F11` | 파일 새로고침 / 전체화면 전환 |
+| `F5` / `F11` | 파일 새로고침 / 전체화면 전환 (`Esc`로 전체화면 해제 가능) |
 
 ### 로컬 격리 Rust 가상환경(`.rust-env`) 빌드 및 패키징
 
@@ -91,12 +91,12 @@
 
 **Graphite** is a lightweight **Modernist Markdown Viewer & Print Studio** (`.md`, `.markdown`) for Windows, built with Rust (`tao`, `wry`/WebView2, `pulldown-cmark`, `ammonia`, and `rfd`).
 
-### Downloads (`v1.0.3`)
+### Downloads (`v1.0.4`)
 
 | Edition | File | Description |
 | :--- | :--- | :--- |
-| **Windows Installer (Setup)** | [Graphite_Setup_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_Setup_v1.0.3.exe) | Per-user installer with Start Menu & Desktop shortcuts, `.md` "Open with" registration, and uninstaller (no admin required) |
-| **Portable Edition** | [Graphite_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_v1.0.3.exe) | Zero-install single executable; stores settings beside the exe in `graphite.settings.json` |
+| **Windows Installer (Setup)** | [Graphite_Setup_v1.0.4.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.4/Graphite_Setup_v1.0.4.exe) | Per-user installer with Start Menu & Desktop shortcuts, `.md` "Open with" registration, and uninstaller (no admin required) |
+| **Portable Edition** | [Graphite_v1.0.4.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.4/Graphite_v1.0.4.exe) | Zero-install single executable; stores settings beside the exe in `graphite.settings.json` |
 
 ### System Requirements (Windows Compatibility)
 
@@ -120,7 +120,7 @@
   - Local Markdown links (relative, Windows absolute, or `file:///.../*.md`) open inside a **new tab** (or focus the tab if already open; non-Markdown targets are blocked).
   - External web URLs (`http://`, `https://`, `mailto:`) display an **`Open external link?` (`연결할까요?`)** confirmation dialog showing the full URL before launching the default Windows browser on **Open (`연결`)**, or aborting cleanly on **Cancel (`취소`)**.
 - **Dual Viewing Modes**:
-  - **Notepad Mode**: Continuous rendered Markdown flow inside a fixed reading measure so zooming increases font size and strictly decreases characters per line.
+  - **Notepad Mode**: Continuous rendered Markdown flow inside a fixed reading measure so zooming increases font size and strictly decreases characters per line. Toggle **`[Reading Width]`** in the toolbar (hidden in Layout Mode) to switch between comfortable reading measure and full window width.
   - **Layout Mode (A4 Default + Presets & Custom Paper)**: Paginates using **A4 (`210 × 297 mm`)** by default, plus **A3, A5, B5 (JIS), US Letter, US Legal, Executive**, custom **Width × Height (`80–600 mm`)**, quick orientation swap (`⇄`), and individual **Top / Bottom / Left / Right margins (`0–80 mm`)**. Includes orphan-heading protection, `thead`-cloning table splits, code-block line splits, explicit `<!-- pagebreak -->` directives, and local relative image rendering. Zooming scales the physical paper sheets with invariant line & page breaks.
 - **6 Shared Typography Themes**: Both modes share identical font family, size, paragraph width, sentence measure, line height, and letter spacing. *Graphite Dark* automatically converts to crisp white paper when printing (configurable in Options).
 - **Offline TeX Math Rendering (Bundled KaTeX v0.19.5)**: Embeds KaTeX JS/CSS and 20 `.woff2` math fonts directly inside the executable for zero-network inline (`$...$`), display (`$$...$$`), `\begin{aligned}`, matrix, and fenced ```` ```math ```` rendering with accurate pagination and print output. Hardened with `trust: false` + `ammonia` sanitization, and toggleable in Options (`Ctrl + ,`).
@@ -145,7 +145,7 @@
 | `Ctrl + Shift + O` | Toggle collapsible outline (`TOC`) |
 | `Ctrl + S` | Explicit save (returns to Read-Only) |
 | `Ctrl + P` | Native Windows Print (uses selected paper size & margins) |
-| `F5` / `F11` | Reload from disk / Toggle fullscreen |
+| `F5` / `F11` | Reload from disk / Toggle fullscreen (`Esc` also exits fullscreen) |
 
 ### Build & Packaging (Isolated `.rust-env`)
 
@@ -162,7 +162,7 @@
 
 ### Documentation & Samples
 
-- [CHANGELOG.md](CHANGELOG.md) — Version history (`v0.1.0` → `v1.0.3`)
+- [CHANGELOG.md](CHANGELOG.md) — Version history (`v0.1.0` → `v1.0.4`)
 - [WORK_GUIDELINES.md](WORK_GUIDELINES.md) — Architecture invariants & engineering rules
 - [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — Detailed technical design
 - [samples/](samples/) — Guide, pagination stress test, XSS security test, TeX math showcase, and local SVG diagram

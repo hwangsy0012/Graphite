@@ -13,9 +13,9 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
-use tao::dpi::LogicalSize;
+use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::window::{Fullscreen, Icon, Window, WindowBuilder};
 use wry::http::{Response, StatusCode, header};
 use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder};
@@ -68,6 +68,126 @@ fn open_url_in_default_browser(url: &str) -> bool {
 enum UserEvent {
     Ipc(String),
     DroppedFiles(Vec<PathBuf>),
+    SyncBounds,
+}
+
+/// Tracks normal (non-fullscreen, non-maximized) window geometry so exiting fullscreen
+/// always restores a resizable windowed frame on Windows 10/11 (working around tao 0.38.1's
+/// zeroed `WINDOWPLACEMENT.length` bug).
+struct WindowBoundsTracker {
+    last_normal_pos: Option<PhysicalPosition<i32>>,
+    last_normal_size: PhysicalSize<u32>,
+    pre_fullscreen_maximized: bool,
+}
+
+impl WindowBoundsTracker {
+    fn new(window: &Window) -> Self {
+        let scale = window.scale_factor();
+        let fallback = LogicalSize::new(1320.0, 880.0).to_physical::<u32>(scale);
+        let init_size = window.inner_size();
+        let size = if init_size.width >= 760 && init_size.height >= 500 {
+            init_size
+        } else {
+            fallback
+        };
+        let pos = window.outer_position().ok();
+        Self {
+            last_normal_pos: pos,
+            last_normal_size: size,
+            pre_fullscreen_maximized: false,
+        }
+    }
+
+    fn record_normal(&mut self, window: &Window) {
+        if window.fullscreen().is_some() || window.is_maximized() {
+            return;
+        }
+        let scale = window.scale_factor();
+        let min_w = (760.0 * scale) as u32;
+        let min_h = (500.0 * scale) as u32;
+        let size = window.inner_size();
+        if size.width < min_w || size.height < min_h {
+            return;
+        }
+        if let Some(mon) = window.current_monitor() {
+            let ms = mon.size();
+            if size.width >= ms.width && size.height >= ms.height {
+                return;
+            }
+        }
+        self.last_normal_size = size;
+        if let Ok(pos) = window.outer_position() {
+            self.last_normal_pos = Some(pos);
+        }
+    }
+
+    fn safe_restore_size(&self, window: &Window) -> PhysicalSize<u32> {
+        let scale = window.scale_factor();
+        let min_w = (760.0 * scale).round() as u32;
+        let min_h = (500.0 * scale).round() as u32;
+        let fallback = LogicalSize::new(1320.0, 880.0).to_physical::<u32>(scale);
+
+        let mut w = self.last_normal_size.width;
+        let mut h = self.last_normal_size.height;
+
+        if let Some(mon) = window.current_monitor() {
+            let ms = mon.size();
+            let max_w = ms.width.saturating_sub(80).max(min_w);
+            let max_h = ms.height.saturating_sub(100).max(min_h);
+            if w >= ms.width || h >= ms.height {
+                w = fallback.width.min(max_w);
+                h = fallback.height.min(max_h);
+            } else {
+                w = w.min(max_w);
+                h = h.min(max_h);
+            }
+        }
+        PhysicalSize::new(w.max(min_w), h.max(min_h))
+    }
+
+    fn safe_restore_pos(&self, window: &Window, size: PhysicalSize<u32>) -> PhysicalPosition<i32> {
+        if let Some(mon) = window.current_monitor() {
+            let mp = mon.position();
+            let ms = mon.size();
+            if let Some(pos) = self.last_normal_pos {
+                let inside_x = pos.x >= mp.x - 20 && pos.x < mp.x + ms.width as i32 - 120;
+                let inside_y = pos.y >= mp.y - 20 && pos.y < mp.y + ms.height as i32 - 100;
+                if inside_x && inside_y {
+                    return pos;
+                }
+            }
+            let cx = mp.x + ((ms.width as i32 - size.width as i32) / 2).max(0);
+            let cy = mp.y + ((ms.height as i32 - size.height as i32) / 2).max(0);
+            return PhysicalPosition::new(cx, cy);
+        }
+        self.last_normal_pos
+            .unwrap_or_else(|| PhysicalPosition::new(80, 60))
+    }
+}
+
+fn sync_webview_bounds(window: &Window, webview: &WebView) {
+    let size = window.inner_size();
+    if size.width > 0 && size.height > 0 {
+        let _ = webview.set_bounds(wry::Rect {
+            position: wry::dpi::PhysicalPosition::new(0, 0).into(),
+            size: wry::dpi::PhysicalSize::new(size.width, size.height).into(),
+        });
+        let _ = webview.evaluate_script(
+            "window.__graphiteOnWindowResize && window.__graphiteOnWindowResize();",
+        );
+    }
+}
+
+fn schedule_sync_bounds(proxy: &EventLoopProxy<UserEvent>) {
+    let p = proxy.clone();
+    std::thread::spawn(move || {
+        for delay_ms in [60u64, 180u64] {
+            std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+            if p.send_event(UserEvent::SyncBounds).is_err() {
+                break;
+            }
+        }
+    });
 }
 
 fn load_window_icon() -> Option<Icon> {
@@ -298,7 +418,14 @@ fn persist_settings_best_effort(state: &AppState) {
     let _ = save_settings_to(&state.settings_path, &state.settings);
 }
 
-fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window: &Window) {
+fn handle_ipc_command(
+    raw: &str,
+    state: &mut AppState,
+    webview: &WebView,
+    window: &Window,
+    bounds_tracker: &mut WindowBoundsTracker,
+    sync_proxy: &EventLoopProxy<UserEvent>,
+) {
     let lang = state.resolved_lang();
     let copy = dialog_copy(lang);
     let cmd: IpcCommand = match serde_json::from_str(raw) {
@@ -464,12 +591,35 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
             push_state(webview, window, state);
         }
         IpcCommand::ToggleFullscreen => {
-            state.toggle_fullscreen();
-            if state.fullscreen {
-                window.set_fullscreen(Some(Fullscreen::Borderless(None)));
+            let entering = !state.fullscreen;
+            if entering {
+                bounds_tracker.pre_fullscreen_maximized = window.is_maximized();
+                if !bounds_tracker.pre_fullscreen_maximized {
+                    bounds_tracker.record_normal(window);
+                } else {
+                    window.set_maximized(false);
+                }
+                let target_mon = window.current_monitor();
+                window.set_fullscreen(Some(Fullscreen::Borderless(target_mon)));
+                state.set_fullscreen(true);
             } else {
                 window.set_fullscreen(None);
+                window.set_decorations(true);
+                window.set_resizable(true);
+                window.set_maximized(false);
+                let restore_size = bounds_tracker.safe_restore_size(window);
+                let restore_pos = bounds_tracker.safe_restore_pos(window, restore_size);
+                window.set_inner_size(restore_size);
+                window.set_outer_position(restore_pos);
+                state.set_fullscreen(false);
             }
+            sync_webview_bounds(window, webview);
+            schedule_sync_bounds(sync_proxy);
+            push_state(webview, window, state);
+        }
+        IpcCommand::ToggleComfortableWidth => {
+            state.toggle_comfortable_width();
+            persist_settings_best_effort(state);
             push_state(webview, window, state);
         }
         IpcCommand::UpdateScrollRatio { ratio } => {
@@ -592,6 +742,7 @@ fn run() -> Result<(), (AppError, graphite::i18n::ResolvedLang)> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let ipc_proxy = event_loop.create_proxy();
     let drop_proxy = event_loop.create_proxy();
+    let sync_proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
         .with_title(state.window_title())
@@ -632,15 +783,46 @@ fn run() -> Result<(), (AppError, graphite::i18n::ResolvedLang)> {
         .build(&window)
         .map_err(|e| (AppError::WebView(e.to_string()), initial_lang))?;
 
+    let mut bounds_tracker = WindowBoundsTracker::new(&window);
+
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
 
         match event {
             Event::UserEvent(UserEvent::Ipc(payload)) => {
-                handle_ipc_command(&payload, &mut state, &webview, &window);
+                handle_ipc_command(
+                    &payload,
+                    &mut state,
+                    &webview,
+                    &window,
+                    &mut bounds_tracker,
+                    &sync_proxy,
+                );
             }
             Event::UserEvent(UserEvent::DroppedFiles(paths)) => {
                 open_paths(paths, &mut state, &webview, &window);
+            }
+            Event::UserEvent(UserEvent::SyncBounds) => {
+                sync_webview_bounds(&window, &webview);
+            }
+            Event::WindowEvent {
+                event: WindowEvent::Resized(new_size),
+                ..
+            } => {
+                if new_size.width > 0 && new_size.height > 0 {
+                    sync_webview_bounds(&window, &webview);
+                }
+                if !state.fullscreen {
+                    bounds_tracker.record_normal(&window);
+                }
+            }
+            Event::WindowEvent {
+                event: WindowEvent::Moved(_),
+                ..
+            } => {
+                if !state.fullscreen {
+                    bounds_tracker.record_normal(&window);
+                }
             }
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,

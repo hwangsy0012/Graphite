@@ -2,6 +2,16 @@
 
 All notable changes to **Graphite** are documented in this file.
 
+## [1.0.4] — 2026-12-30
+
+**전체화면 레이아웃·창 복원 버그 수정 및 메모장 모드 `읽기 좋은 폭` 토글 추가**
+
+### Fixed
+- **Windows Fullscreen Layout & Restore-to-Windowed Bug**: Fixed the root cause in `tao 0.38.1` (zeroed `WINDOWPLACEMENT.length` breaking `SetWindowPlacement` on exit) and `SWP_ASYNCWINDOWPOS` WebView2 bounds desync. Entering fullscreen from a maximized window now cleanly unmaximizes first; exiting fullscreen (`F11`, button, or `Esc`) explicitly restores title bar decorations, resizability, and normal window dimensions clamped strictly smaller than monitor size while synchronizing WebView2 child bounds immediately and after transition frames.
+
+### Added
+- **Notepad-Only `읽기 좋은 폭` (`Reading Width`) Toolbar Toggle**: Added a toggle button (default ON, synced with Options `Ctrl + ,` and persisted in `settings.json`). Disabling it expands Notepad Mode content across the full window width left-to-right. The button is strictly hidden in Layout Mode and Edit Mode.
+
 ## [1.0.3] — 2026-12-30
 
 **동일 폴더 자연순 순회 (`<<` / `>>`) 및 로컬/외부 하이퍼링크 처리**

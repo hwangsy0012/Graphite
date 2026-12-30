@@ -54,6 +54,10 @@
       modeNotepadTitle: '메모장 모드 (연속 리플로우)',
       modeLayout: (short) => `레이아웃 (${short})`,
       modeLayoutTitle: (short, w, h) => `레이아웃 모드 (${short} ${w}×${h} mm)`,
+      comfortableWidth: '읽기 좋은 폭',
+      comfortableWidthTitle: '읽기 좋은 폭 사용 (해제 시 창 좌우 폭 전체 사용)',
+      optLblComfortWidth: '메모장 모드 읽기 좋은 폭 사용',
+      optSubComfortWidth: '끄면 창 좌우 폭 전체에 맞춰 내용이 나열됩니다',
       theme: '테마',
       themeTitle: '메모장·레이아웃 공유 테마',
       zoomTitle: 'Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)',
@@ -177,6 +181,10 @@
       modeNotepadTitle: 'Notepad Mode (continuous reflow)',
       modeLayout: (short) => `Layout (${short})`,
       modeLayoutTitle: (short, w, h) => `Print Layout Mode (${short} ${w}×${h} mm)`,
+      comfortableWidth: 'Reading Width',
+      comfortableWidthTitle: 'Use comfortable reading width (off = full window width)',
+      optLblComfortWidth: 'Use comfortable reading width in Notepad Mode',
+      optSubComfortWidth: 'When off, Notepad Mode fills the full window width',
       theme: 'Theme',
       themeTitle: 'Shared theme for Notepad and Layout Mode',
       zoomTitle: 'Ctrl+Shift+(+/-, Wheel) or Ctrl+(+/-, Wheel)',
@@ -318,6 +326,8 @@
     folderNavPos: document.getElementById('folder-nav-pos'),
     btnModeNotepad: document.getElementById('btn-mode-notepad'),
     btnModeLayout: document.getElementById('btn-mode-layout'),
+    btnComfortableWidth: document.getElementById('btn-comfortable-width'),
+    lblComfortableWidth: document.getElementById('lbl-comfortable-width'),
     lblTheme: document.getElementById('lbl-theme'),
     themeSelect: document.getElementById('theme-select'),
     zoomControl: document.querySelector('.zoom-control'),
@@ -381,6 +391,7 @@
     optTheme: document.getElementById('opt-theme'),
     optDefaultZoom: document.getElementById('opt-default-zoom'),
     optDefaultZoomVal: document.getElementById('opt-default-zoom-val'),
+    optComfortableWidth: document.getElementById('opt-comfortable-width'),
     optTocStartup: document.getElementById('opt-toc-startup'),
     optCtrlZoom: document.getElementById('opt-ctrl-zoom'),
     optTexMath: document.getElementById('opt-tex-math'),
@@ -531,6 +542,8 @@
       fmtMm(geom.widthMm),
       fmtMm(geom.heightMm)
     );
+    dom.lblComfortableWidth.textContent = t.comfortableWidth;
+    dom.btnComfortableWidth.title = t.comfortableWidthTitle;
     dom.lblTheme.textContent = t.theme;
     dom.themeSelect.parentElement.title = t.themeTitle;
     if (dom.zoomControl) dom.zoomControl.title = t.zoomTitle;
@@ -574,6 +587,8 @@
     document.getElementById('opt-sub-theme').textContent = t.optSubTheme;
     document.getElementById('opt-lbl-zoom').textContent = t.optLblZoom;
     document.getElementById('opt-sub-zoom').textContent = t.optSubZoom;
+    document.getElementById('opt-lbl-comfort-width').textContent = t.optLblComfortWidth;
+    document.getElementById('opt-sub-comfort-width').textContent = t.optSubComfortWidth;
     document.getElementById('opt-lbl-toc-startup').textContent = t.optLblTocStartup;
     document.getElementById('opt-sub-toc-startup').textContent = t.optSubTocStartup;
     document.getElementById('opt-lbl-ctrl-zoom').textContent = t.optLblCtrlZoom;
@@ -629,6 +644,10 @@
     dom.body.dataset.printWhite = settings.force_white_paper_on_print ? 'true' : 'false';
     dom.body.dataset.notepadPb = settings.show_pagebreak_hint_in_notepad ? 'true' : 'false';
     dom.body.dataset.editorWrap = settings.editor_word_wrap ? 'true' : 'false';
+    const useComfort = settings.use_comfortable_width !== false;
+    dom.body.dataset.comfortableWidth = useComfort ? 'true' : 'false';
+    dom.btnComfortableWidth.classList.toggle('active', useComfort);
+    dom.btnComfortableWidth.setAttribute('aria-pressed', useComfort ? 'true' : 'false');
     dom.editorTextarea.style.tabSize = String(settings.editor_tab_size || 4);
 
     // Sync Options modal controls
@@ -639,6 +658,7 @@
     dom.optTheme.value = settings.theme_id;
     dom.optDefaultZoom.value = String(settings.default_zoom_percent);
     dom.optDefaultZoomVal.textContent = `${settings.default_zoom_percent}%`;
+    dom.optComfortableWidth.checked = settings.use_comfortable_width !== false;
     dom.optTocStartup.checked = !!settings.open_toc_on_startup;
     dom.optCtrlZoom.checked = !!settings.allow_ctrl_zoom_without_shift;
     dom.optTexMath.checked = settings.enable_tex_math !== false;
@@ -686,6 +706,13 @@
   // Expose helpers for automated visual audit harness & Rust fragment jumps
   window.__graphiteOpenOptions = openOptionsModal;
   window.__graphiteCloseOptions = closeOptionsModal;
+  window.__graphiteOnWindowResize = function () {
+    if (!state || !state.active_tab) return;
+    const maxScroll = dom.viewport.scrollHeight - dom.viewport.clientHeight;
+    if (maxScroll > 0 && dom.viewport.scrollTop > maxScroll) {
+      dom.viewport.scrollTop = maxScroll;
+    }
+  };
 
   function openUrlConfirmModal(url) {
     pendingExternalUrl = url;
@@ -1476,7 +1503,7 @@
     dom.body.dataset.mode = snapshot.view_mode;
     dom.body.dataset.edit = tab.edit_mode;
 
-    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.3'}`;
+    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.4'}`;
     dom.optEditionPill.textContent = snapshot.is_portable ? t.optPortable : t.optInstalled;
     dom.optEditionPill.title = snapshot.settings_path || '';
 
@@ -1680,6 +1707,7 @@
 
   dom.btnModeNotepad.addEventListener('click', () => sendIpc({ type: 'set_view_mode', mode: 'notepad' }));
   dom.btnModeLayout.addEventListener('click', () => sendIpc({ type: 'set_view_mode', mode: 'layout_a4' }));
+  dom.btnComfortableWidth.addEventListener('click', () => sendIpc({ type: 'toggle_comfortable_width' }));
   dom.themeSelect.addEventListener('change', (e) => sendIpc({ type: 'set_theme', theme_id: e.target.value }));
 
   dom.btnZoomOut.addEventListener('click', () => stepZoom(-ZOOM_STEP));
@@ -1735,6 +1763,9 @@
   });
   dom.optDefaultZoom.addEventListener('change', (e) =>
     commitSettingsPatch({ default_zoom_percent: parseInt(e.target.value, 10) || 100 })
+  );
+  dom.optComfortableWidth.addEventListener('change', (e) =>
+    commitSettingsPatch({ use_comfortable_width: e.target.checked })
   );
   dom.optTocStartup.addEventListener('change', (e) =>
     commitSettingsPatch({ open_toc_on_startup: e.target.checked })
@@ -1916,6 +1947,11 @@
         if (searchOpen) {
           e.preventDefault();
           closeSearchBar();
+          return;
+        }
+        if (state && state.fullscreen) {
+          e.preventDefault();
+          sendIpc({ type: 'toggle_fullscreen' });
           return;
         }
       }
