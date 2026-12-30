@@ -25,6 +25,17 @@ pub enum IpcCommand {
     UpdateScrollRatio { ratio: f64 },
     PrintDocument,
     PollExternalChanges,
+    OpenExternalUrl { url: String },
+}
+
+/// Validates that an external link uses an allow-listed safe scheme with no control characters.
+pub fn is_safe_external_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("mailto:")
 }
 
 /// Serializes an `UiSnapshot` into a safe JS invocation that updates the WebView UI.
@@ -72,6 +83,7 @@ mod tests {
             r#"{"type":"toggle_fullscreen"}"#,
             r#"{"type":"print_document"}"#,
             r#"{"type":"poll_external_changes"}"#,
+            r#"{"type":"open_external_url","url":"https://github.com/hwangsy0012/Graphite"}"#,
         ];
 
         for raw in cases {
@@ -87,5 +99,18 @@ mod tests {
         assert!(!script.contains('\u{2029}'));
         assert!(script.contains("\\u2028"));
         assert!(script.contains("\\u2029"));
+    }
+
+    #[test]
+    fn validates_external_url_schemes_strictly() {
+        assert!(is_safe_external_url(
+            "https://github.com/hwangsy0012/Graphite"
+        ));
+        assert!(is_safe_external_url("http://example.com"));
+        assert!(is_safe_external_url("mailto:user@example.com"));
+        assert!(!is_safe_external_url("javascript:alert(1)"));
+        assert!(!is_safe_external_url("file:///C:/Windows/win.ini"));
+        assert!(!is_safe_external_url("cmd.exe /c whoami"));
+        assert!(!is_safe_external_url("https://evil.com\nnewline"));
     }
 }

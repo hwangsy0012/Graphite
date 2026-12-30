@@ -68,6 +68,7 @@
     editorStats: document.getElementById('editor-stats'),
     measureSandbox: document.getElementById('a4-measure-sandbox'),
     measureContent: document.getElementById('a4-measure-content'),
+    splitProbe: document.getElementById('a4-split-probe'),
     toastContainer: document.getElementById('toast-container'),
     statusModePill: document.getElementById('status-mode-pill'),
     statusFilePath: document.getElementById('status-file-path'),
@@ -223,10 +224,11 @@
     const measureBody = document.createElement('tbody');
     measureShell.appendChild(measureBody);
 
-    // Measure header height inside sandbox
-    dom.measureContent.innerHTML = '';
-    dom.measureContent.appendChild(measureShell);
-    const theadHeight = thead ? thead.getBoundingClientRect().height : 0;
+    // Measure header and each row height inside dedicated sibling splitProbe (never clears measureContent!)
+    dom.splitProbe.innerHTML = '';
+    dom.splitProbe.appendChild(measureShell);
+    const liveThead = measureShell.querySelector('thead');
+    const theadHeight = liveThead ? liveThead.getBoundingClientRect().height : 0;
 
     let activeTable = null;
     let activeBody = null;
@@ -240,15 +242,17 @@
       activeBody = document.createElement('tbody');
       activeTable.appendChild(activeBody);
       page.content.appendChild(activeTable);
-      page.usedHeight += theadHeight + 14;
+      page.usedHeight += theadHeight + 16;
       page.blockCount += 1;
     }
 
     const rowHeights = rows.map((tr) => {
       measureBody.innerHTML = '';
       measureBody.appendChild(tr.cloneNode(true));
-      return tr.getBoundingClientRect ? Math.max(24, measureBody.getBoundingClientRect().height) : 28;
+      const measuredTr = measureBody.querySelector('tr');
+      return measuredTr ? Math.max(22, measuredTr.getBoundingClientRect().height) : 28;
     });
+    dom.splitProbe.innerHTML = '';
 
     const firstNeeded = theadHeight + (rowHeights[0] || 28) + 18;
     if (currentRef.page.blockCount > 0 && currentRef.page.usedHeight + firstNeeded > maxContentHeight) {
@@ -278,39 +282,43 @@
     const fullText = preEl.textContent || '';
     const lines = fullText.replace(/\n$/, '').split('\n');
 
-    // Measure single line height
-    const cs = window.getComputedStyle(preEl);
-    const padY = (parseFloat(cs.paddingTop) || 12) + (parseFloat(cs.paddingBottom) || 12);
-    const lh = parseFloat(cs.lineHeight) || 20;
+    // Measure single line height inside dedicated sibling splitProbe (never clears measureContent!)
     const probePre = document.createElement('pre');
     const probeCode = document.createElement('code');
     probeCode.className = codeClass;
+    probeCode.textContent = 'Ag한글';
     probePre.appendChild(probeCode);
-    dom.measureContent.innerHTML = '';
-    dom.measureContent.appendChild(probePre);
+    dom.splitProbe.innerHTML = '';
+    dom.splitProbe.appendChild(probePre);
+    const cs = window.getComputedStyle(probePre);
+    const padY = (parseFloat(cs.paddingTop) || 12) + (parseFloat(cs.paddingBottom) || 12);
+    const lh = parseFloat(cs.lineHeight) || 18;
+    const preMargin = (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0) + 4;
 
     let lineIdx = 0;
     while (lineIdx < lines.length) {
-      let avail = maxContentHeight - currentRef.page.usedHeight - padY - 14;
+      let avail = maxContentHeight - currentRef.page.usedHeight - padY - preMargin;
       if (avail < lh * 2 && currentRef.page.blockCount > 0) {
         currentRef.page = makeNextPage();
-        avail = maxContentHeight - padY - 14;
+        avail = maxContentHeight - padY - preMargin;
       }
 
-      const maxLines = Math.max(1, Math.floor(avail / lh));
       const chunkLines = [];
       let estH = 0;
 
-      while (lineIdx < lines.length && chunkLines.length < maxLines) {
+      while (lineIdx < lines.length) {
         const candidate = lines[lineIdx];
         probeCode.textContent = chunkLines.concat(candidate).join('\n');
         const measured = probePre.getBoundingClientRect().height;
-        if (chunkLines.length > 0 && currentRef.page.usedHeight + measured + 12 > maxContentHeight) {
+        if (chunkLines.length > 0 && currentRef.page.usedHeight + measured + preMargin > maxContentHeight) {
           break;
         }
         chunkLines.push(candidate);
         estH = measured;
         lineIdx += 1;
+        if (measured > avail + padY) {
+          break;
+        }
       }
 
       const preChunk = document.createElement('pre');
@@ -320,13 +328,14 @@
       preChunk.appendChild(codeChunk);
 
       currentRef.page.content.appendChild(preChunk);
-      currentRef.page.usedHeight += estH + 14;
+      currentRef.page.usedHeight += estH + preMargin;
       currentRef.page.blockCount += 1;
 
       if (lineIdx < lines.length) {
         currentRef.page = makeNextPage();
       }
     }
+    dom.splitProbe.innerHTML = '';
   }
 
   function paginateA4(html, theme) {
@@ -336,7 +345,7 @@
     // Reset sandbox to exact scale 1.0 A4 printable width
     const contentWidthMm = 210 - theme.a4_margin_x_mm * 2;
     const contentHeightMm = 297 - theme.a4_margin_top_mm - theme.a4_margin_bottom_mm;
-    const footerReservePx = measureMmToPx(9); // room for crisp page footer
+    const footerReservePx = measureMmToPx(11); // generous clearance for crisp page footer
     const maxContentHeight = Math.max(200, measureMmToPx(contentHeightMm) - footerReservePx);
 
     dom.measureSandbox.style.width = `${contentWidthMm}mm`;
@@ -408,6 +417,10 @@
       currentRef.page.content.appendChild(el.cloneNode(true));
       currentRef.page.usedHeight += h;
       currentRef.page.blockCount += 1;
+    }
+
+    while (pages.length > 1 && pages[pages.length - 1].blockCount === 0) {
+      pages.pop();
     }
 
     const total = pages.length;
@@ -1120,6 +1133,22 @@
   window.addEventListener('focus', () => {
     if (state && state.active_tab && state.active_tab.file_path) {
       sendIpc({ type: 'poll_external_changes' });
+    }
+  });
+
+  // Safe link interception inside rendered Markdown (anchors scroll locally; external opens in OS browser)
+  document.addEventListener('click', (e) => {
+    const anchor = e.target.closest && e.target.closest('.md-content a[href]');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href') || '';
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      jumpToHeading(href.slice(1));
+      return;
+    }
+    if (/^(https?:|mailto:)/i.test(href)) {
+      e.preventDefault();
+      sendIpc({ type: 'open_external_url', url: href });
     }
   });
 

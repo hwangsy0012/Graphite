@@ -2,7 +2,7 @@
 
 use graphite::error::AppError;
 use graphite::file_io::{is_supported_markdown_path, resolve_tab_asset};
-use graphite::ipc::{IpcCommand, push_state_script, push_toast_script};
+use graphite::ipc::{IpcCommand, is_safe_external_url, push_state_script, push_toast_script};
 use graphite::state::{AppState, GuardOutcome};
 use graphite::ui;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
@@ -406,6 +406,13 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
                 push_state(webview, window, state);
             }
         }
+        IpcCommand::OpenExternalUrl { url } => {
+            if is_safe_external_url(&url) {
+                let _ = std::process::Command::new("explorer.exe").arg(&url).spawn();
+            } else {
+                push_toast(webview, "error", "허용되지 않은 외부 링크 형식입니다.");
+            }
+        }
     }
 }
 
@@ -444,6 +451,7 @@ fn run() -> Result<(), AppError> {
             handle_custom_protocol(request.uri().path(), &protocol_dirs)
         })
         .with_url("http://graphite.localhost/index.html")
+        .with_navigation_handler(|uri| uri.starts_with("http://graphite.localhost/"))
         .with_ipc_handler(move |request| {
             let body = request.body().clone();
             let _ = ipc_proxy.send_event(UserEvent::Ipc(body));

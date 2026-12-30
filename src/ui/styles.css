@@ -757,10 +757,17 @@ body[data-edit="editing"] #editor-view {
 
 .notepad-article {
   width: var(--theme-notepad-width);
-  max-width: min(100%, var(--theme-sentence-max));
+  max-width: 100%;
   margin: 0 auto;
   /* Zoom scales font size directly so chars per line decrease cleanly inside the window! */
   font-size: calc(var(--theme-font-size-pt) * var(--notepad-zoom));
+}
+
+.notepad-article > p,
+.notepad-article > ul,
+.notepad-article > ol,
+.notepad-article > blockquote {
+  max-width: var(--theme-sentence-max);
 }
 
 /* Subtle non-breaking pagebreak hint inside Notepad mode */
@@ -890,10 +897,27 @@ body[data-dark="true"] .a4-sheet {
   margin: 0;
 }
 
-#a4-measure-content {
+#a4-measure-content,
+#a4-split-probe {
   width: 100%;
   font-size: var(--theme-font-size-pt);
   overflow: visible;
+}
+
+/* Shared sentence measure parity across Notepad Mode and A4 Layout Mode */
+.a4-sheet-content > p,
+.a4-sheet-content > ul,
+.a4-sheet-content > ol,
+.a4-sheet-content > blockquote,
+#a4-measure-content > p,
+#a4-measure-content > ul,
+#a4-measure-content > ol,
+#a4-measure-content > blockquote,
+#a4-split-probe > p,
+#a4-split-probe > ul,
+#a4-split-probe > ol,
+#a4-split-probe > blockquote {
+  max-width: var(--theme-sentence-max);
 }
 
 /* =========================== Shared Markdown Typography =========================== */
