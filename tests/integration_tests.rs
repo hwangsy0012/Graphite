@@ -215,3 +215,57 @@ fn repeated_stress_renders_stay_fast() {
         "10x stress render took {elapsed:?}"
     );
 }
+
+#[test]
+fn folder_traversal_uses_natural_numeric_order_across_hundreds() {
+    let dir = TempDir::new().expect("tempdir");
+    for name in [
+        "100_부록.md",
+        "10_마무리.md",
+        "9_단원정리.md",
+        "2_대기.md",
+        "1_시작.md",
+    ] {
+        fs::write(dir.path().join(name), format!("# {name}\n")).expect("write");
+    }
+
+    let mut state = AppState::new_with_welcome();
+    state
+        .open_file(&dir.path().join("1_시작.md"))
+        .expect("open first");
+
+    let mut visited = vec![state.active_tab().unwrap().title.clone()];
+    for _ in 0..4 {
+        assert_eq!(
+            state.navigate_folder_sibling(1, false).unwrap(),
+            GuardOutcome::Completed
+        );
+        visited.push(state.active_tab().unwrap().title.clone());
+    }
+    assert_eq!(
+        visited,
+        vec![
+            "1_시작.md",
+            "2_대기.md",
+            "9_단원정리.md",
+            "10_마무리.md",
+            "100_부록.md",
+        ]
+    );
+}
+
+#[test]
+fn local_link_from_sample_opens_target_markdown_in_new_tab() {
+    let mut state = AppState::new_with_welcome();
+    state
+        .open_file(&sample_path("05_links_and_navigation.md"))
+        .expect("open sample 05");
+    assert_eq!(state.tabs.len(), 1);
+
+    let (target_id, _) = state
+        .open_local_link("./04_tex_math_showcase.md")
+        .expect("open math link");
+    assert_eq!(state.tabs.len(), 2);
+    assert_eq!(state.active_tab_id, Some(target_id));
+    assert_eq!(state.active_tab().unwrap().title, "04_tex_math_showcase.md");
+}

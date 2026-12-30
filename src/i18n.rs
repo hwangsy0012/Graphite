@@ -89,6 +89,8 @@ pub const WELCOME_MARKDOWN_KO: &str = r#"# Graphite에 오신 것을 환영합�
 ## 3. 자주 쓰는 단축키
 
 - `Ctrl + O`: `.md` 파일 열기 (다중 선택 가능)
+- `Alt + ← / →` 또는 상단 **`<<` / `>>`** 버튼: 같은 폴더의 `.md` 파일 자연순(`1 → 2 → … → 9 → 10`) 이동
+- **하이퍼링크**: 로컬 `.md` 파일 링크는 **새 탭**으로 열리고, 웹 URL은 **`연결할까요?`** 확인 팝업 후 기본 브라우저로 열립니다.
 - `Ctrl + ,`: **옵션 메뉴** 열기 (언어, 기본 모드, 테마, 인쇄 및 안전 설정)
 - `Ctrl + Shift + (+ / - / 0 / 마우스 휠)` 또는 `Ctrl + (+ / - / 0 / 마우스 휠)`: 배율 조절
 - `Ctrl + F`: 문서 내 검색
@@ -154,6 +156,8 @@ Open `.md` files from the top toolbar, or drag and drop them directly onto the w
 ## 3. Useful Shortcuts
 
 - `Ctrl + O`: Open `.md` file(s) (multi-select)
+- `Alt + ← / →` or toolbar **`<<` / `>>`** buttons: Browse sibling `.md` files in natural numeric order (`1 → 2 → … → 9 → 10`)
+- **Hyperlinks**: Local `.md` links open in a **new tab**; web URLs ask **`Open external link?`** before launching your default browser.
 - `Ctrl + ,`: Open **Options** menu (language, default mode, theme, print & safety settings)
 - `Ctrl + Shift + (+ / - / 0 / Wheel)` or `Ctrl + (+ / - / 0 / Wheel)`: Mode-aware zoom
 - `Ctrl + F`: Search in document
@@ -225,12 +229,16 @@ pub struct DialogCopy {
     pub reload_title: &'static str,
     pub reload_msg: &'static str,
     pub reload_btn: &'static str,
+    pub navigate_discard_msg: &'static str,
+    pub navigate_discard_btn: &'static str,
     pub close_window_btn: &'static str,
     pub error_title: &'static str,
     pub toast_saved: &'static str,
     pub toast_discarded: &'static str,
     pub toast_reloaded: &'static str,
     pub toast_invalid_url: &'static str,
+    pub toast_open_browser_err: &'static str,
+    pub toast_local_link_err_prefix: &'static str,
     pub toast_print_error_prefix: &'static str,
     pub toast_internal_cmd_prefix: &'static str,
     pub toast_settings_saved: &'static str,
@@ -276,12 +284,16 @@ pub fn dialog_copy(lang: ResolvedLang) -> DialogCopy {
             reload_title: "외부 파일 다시 불러오기",
             reload_msg: "편집 중인 미저장 변경 사항이 있습니다.\n변경 사항을 버리고 디스크의 최신 파일로 새로고침하시겠습니까?",
             reload_btn: "버리고 새로고침",
+            navigate_discard_msg: "저장하지 않은 변경 사항이 있습니다.\n변경 사항을 버리고 다른 파일로 이동하시겠습니까?\n(원본 파일은 변경되지 않습니다.)",
+            navigate_discard_btn: "버리고 이동",
             close_window_btn: "저장하지 않고 종료",
             error_title: "Graphite 오류",
             toast_saved: "파일을 저장하고 읽기 전용 모드로 전환했습니다.",
             toast_discarded: "변경 사항을 저장하지 않고 읽기 전용으로 돌아왔습니다.",
             toast_reloaded: "파일을 최신 상태로 새로고침했습니다.",
             toast_invalid_url: "허용되지 않은 외부 링크 형식입니다.",
+            toast_open_browser_err: "기본 웹 브라우저를 열 수 없습니다.",
+            toast_local_link_err_prefix: "로컬 링크를 열 수 없습니다",
             toast_print_error_prefix: "인쇄 대화상자를 열 수 없습니다",
             toast_internal_cmd_prefix: "내부 명령 오류",
             toast_settings_saved: "옵션이 적용되었습니다.",
@@ -300,12 +312,16 @@ pub fn dialog_copy(lang: ResolvedLang) -> DialogCopy {
             reload_title: "Reload External File",
             reload_msg: "You have unsaved edits in this tab.\nDiscard them and reload the latest file from disk?",
             reload_btn: "Discard & Reload",
+            navigate_discard_msg: "You have unsaved changes.\nDiscard them and move to the adjacent file?\n(The original file on disk will remain unchanged.)",
+            navigate_discard_btn: "Discard & Move",
             close_window_btn: "Exit Without Saving",
             error_title: "Graphite Error",
             toast_saved: "File saved and returned to Read-Only mode.",
             toast_discarded: "Returned to Read-Only mode without saving changes.",
             toast_reloaded: "Reloaded the latest version from disk.",
             toast_invalid_url: "Blocked an unsupported external link scheme.",
+            toast_open_browser_err: "Unable to open the default web browser.",
+            toast_local_link_err_prefix: "Unable to open local link",
             toast_print_error_prefix: "Unable to open the print dialog",
             toast_internal_cmd_prefix: "Internal command error",
             toast_settings_saved: "Options applied.",

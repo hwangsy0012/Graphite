@@ -22,6 +22,48 @@ use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder};
 
 const ICON_PNG_BYTES: &[u8] = include_bytes!("../assets/icons/graphite-256.png");
 
+#[cfg(windows)]
+unsafe extern "system" {
+    fn ShellExecuteW(
+        hwnd: isize,
+        operation: *const u16,
+        file: *const u16,
+        parameters: *const u16,
+        directory: *const u16,
+        show_cmd: i32,
+    ) -> isize;
+}
+
+fn open_url_in_default_browser(url: &str) -> bool {
+    if !is_safe_external_url(url) || url.contains('\0') {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use std::ffi::OsStr;
+        use std::os::windows::ffi::OsStrExt;
+        let op: Vec<u16> = OsStr::new("open").encode_wide().chain(Some(0)).collect();
+        let target: Vec<u16> = OsStr::new(url).encode_wide().chain(Some(0)).collect();
+        // SAFETY: Both strings are NUL-terminated UTF-16 buffers valid for the call duration.
+        let result = unsafe {
+            ShellExecuteW(
+                0,
+                op.as_ptr(),
+                target.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                1, // SW_SHOWNORMAL
+            )
+        };
+        result > 32
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = url;
+        false
+    }
+}
+
 #[derive(Debug)]
 enum UserEvent {
     Ipc(String),
@@ -449,9 +491,58 @@ fn handle_ipc_command(raw: &str, state: &mut AppState, webview: &WebView, window
         }
         IpcCommand::OpenExternalUrl { url } => {
             if is_safe_external_url(&url) {
-                let _ = std::process::Command::new("explorer.exe").arg(&url).spawn();
+                if !open_url_in_default_browser(&url) {
+                    push_toast(webview, "error", copy.toast_open_browser_err);
+                }
             } else {
                 push_toast(webview, "error", copy.toast_invalid_url);
+            }
+        }
+        IpcCommand::OpenLocalLink { href } => match state.open_local_link(&href) {
+            Ok((_tab_id, fragment)) => {
+                push_state(webview, window, state);
+                if let Some(frag) = fragment
+                    && let Ok(frag_json) = serde_json::to_string(&frag)
+                {
+                    let _ = webview.evaluate_script(&format!(
+                        "setTimeout(() => window.__graphiteJumpToHeading && window.__graphiteJumpToHeading({frag_json}), 80);"
+                    ));
+                }
+            }
+            Err(err) => {
+                push_toast(
+                    webview,
+                    "error",
+                    &format!(
+                        "{}: {}",
+                        copy.toast_local_link_err_prefix,
+                        err.localized_message(lang)
+                    ),
+                );
+            }
+        },
+        IpcCommand::NavigateFolder { delta } => {
+            let force_immediately = !state.settings.confirm_unsaved_discard;
+            match state.navigate_folder_sibling(delta, force_immediately) {
+                Ok(GuardOutcome::NeedsConfirmation) => {
+                    let confirmed = confirm_unsaved_dialog(
+                        window,
+                        copy.unsaved_title,
+                        copy.navigate_discard_msg,
+                        copy.navigate_discard_btn,
+                        copy.cancel_btn,
+                    );
+                    if confirmed {
+                        match state.navigate_folder_sibling(delta, true) {
+                            Ok(_) => push_state(webview, window, state),
+                            Err(err) => push_toast(webview, "error", &err.localized_message(lang)),
+                        }
+                    }
+                }
+                Ok(GuardOutcome::Completed) => {
+                    push_state(webview, window, state);
+                }
+                Err(err) => push_toast(webview, "error", &err.localized_message(lang)),
             }
         }
         IpcCommand::UpdateSettings { settings } => {

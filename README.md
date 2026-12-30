@@ -2,12 +2,12 @@
   <img src="assets/icons/graphite-256.png" alt="Graphite icon" width="112" />
 </p>
 
-<h1 align="center">Graphite <small>v1.0.2</small></h1>
+<h1 align="center">Graphite <small>v1.0.3</small></h1>
 
 <p align="center">
   <strong>모더니즘 마크다운 뷰어 · 인쇄 스튜디오</strong><br />
   <strong>Modernist Markdown Viewer &amp; Print Studio</strong><br />
-  <a href="#한국어">한국어</a> · <a href="#english">English</a> · <a href="https://github.com/hwangsy0012/Graphite/releases/tag/v1.0.2">Releases</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="#한국어">한국어</a> · <a href="#english">English</a> · <a href="https://github.com/hwangsy0012/Graphite/releases/tag/v1.0.3">Releases</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
@@ -16,12 +16,12 @@
 
 **Graphite**는 Rust(`tao`, `wry`/WebView2, `pulldown-cmark`, `ammonia`, `rfd`)로 제작된 가볍고 정밀한 Windows용 **모더니즘 마크다운 뷰어 · 인쇄 스튜디오**(`.md`, `.markdown`)입니다.
 
-### 다운로드 (`v1.0.2`)
+### 다운로드 (`v1.0.3`)
 
 | 구분 | 파일명 | 설명 |
 | :--- | :--- | :--- |
-| **설치 버전 (Setup)** | [Graphite_Setup_v1.0.2.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.2/Graphite_Setup_v1.0.2.exe) | 시작 메뉴·바탕화면 바로가기, `.md` 연결 프로그램 등록, 제거 프로그램 포함 (관리자 권한 불필요) |
-| **포터블 버전 (Portable)** | [Graphite_v1.0.2.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.2/Graphite_v1.0.2.exe) | 설치 없이 즉시 실행 가능한 단일 파일 (설정은 실행 파일 옆 `graphite.settings.json`에 저장) |
+| **설치 버전 (Setup)** | [Graphite_Setup_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_Setup_v1.0.3.exe) | 시작 메뉴·바탕화면 바로가기, `.md` 연결 프로그램 등록, 제거 프로그램 포함 (관리자 권한 불필요) |
+| **포터블 버전 (Portable)** | [Graphite_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_v1.0.3.exe) | 설치 없이 즉시 실행 가능한 단일 파일 (설정은 실행 파일 옆 `graphite.settings.json`에 저장) |
 
 ### 실행 가능 환경 (Windows 호환성)
 
@@ -40,6 +40,10 @@
 ### 주요 기능
 
 - **다중 탭 Windows 인터페이스**: 파일 열기 대화상자, 드래그 앤 드롭, CLI 인자 실행, 중복 탭 방지, `Ctrl+Tab` 순환, 창 리사이즈 및 `F11` 전체화면 실시간 재정렬
+- **동일 폴더 자연순 순회 (`<<` / `>>` · `Alt+←/→`)**: 열려 있는 파일과 같은 폴더의 `.md` 문서를 숫자 크기 기준 자연순(`1_시작.md → 2_대기.md → … → 9_단원정리.md → 10_마무리.md → … → 100`)으로 오름차순 정렬하여 이전/다음 파일로 즉시 이동합니다.
+- **안전한 하이퍼링크 처리**:
+  - 로컬 `.md` 파일 링크(상대경로·절대경로·`file:///...`)는 **새 탭**으로 열리며, 이미 열려 있으면 해당 탭으로 이동합니다(비-Markdown 실행/시스템 파일 차단).
+  - 웹 URL(`http://`, `https://`, `mailto:`)은 **`연결할까요?`** 팝업 알림에서 주소를 확인한 뒤 **`[연결]`** 을 누를 때만 Windows 기본 웹 브라우저로 열리며, **`[취소]`** 를 누르면 열지 않습니다.
 - **듀얼 열람 모드**:
   - **메모장 모드**: 페이지 경계 없이 연속 출력되며, 확대 시 고정된 문장 너비 안에서 글꼴이 커지고 **한 줄당 글자 수가 줄어듭니다**.
   - **레이아웃 모드 (기본 A4 + 프리셋·커스텀 용지)**: 기본 **A4(`210 × 297 mm`)** 외에 **A3, A5, B5(JIS), US Letter, US Legal, Executive** 프리셋과 **사용자 지정 가로 × 세로(`80–600 mm`)**, 가로/세로 방향 전환(`⇄`), **상·하·좌·우 4면 개별 여백(`0–80 mm`)**을 옵션에서 조정할 수 있습니다. 제목 고립 방지, 표 `thead` 복제 분할, 코드 블록 분할, `<!-- pagebreak -->`, 로컬 상대경로 이미지를 지원하며, 확대 시 **종이 시트 자체가 커집니다**.
@@ -59,6 +63,7 @@
 | `Ctrl + ,` | 옵션 메뉴 열기 / 닫기 |
 | `Ctrl + O` / `Ctrl + N` / `Ctrl + W` | 파일 열기 / 새 탭 / 탭 닫기 |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab` | 열린 탭 전환 |
+| `Alt + ←` / `Alt + →` (또는 `<<` / `>>`) | 같은 폴더 `.md` 파일 자연순(`1→2→…→9→10`) 이전/다음 이동 |
 | `Ctrl + Shift + (+ / - / 0 / 마우스 휠)` | 모드별 배율 조절 (`40%–300%`, `100%` 초기화) |
 | `Ctrl + (+ / - / 0 / 마우스 휠)` | 동일 배율 조절 (옵션에서 끄기 가능) |
 | `Ctrl + F` | 문서 내 검색 (`Enter` / `Shift+Enter` / `Esc`) |
@@ -86,12 +91,12 @@
 
 **Graphite** is a lightweight **Modernist Markdown Viewer & Print Studio** (`.md`, `.markdown`) for Windows, built with Rust (`tao`, `wry`/WebView2, `pulldown-cmark`, `ammonia`, and `rfd`).
 
-### Downloads (`v1.0.2`)
+### Downloads (`v1.0.3`)
 
 | Edition | File | Description |
 | :--- | :--- | :--- |
-| **Windows Installer (Setup)** | [Graphite_Setup_v1.0.2.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.2/Graphite_Setup_v1.0.2.exe) | Per-user installer with Start Menu & Desktop shortcuts, `.md` "Open with" registration, and uninstaller (no admin required) |
-| **Portable Edition** | [Graphite_v1.0.2.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.2/Graphite_v1.0.2.exe) | Zero-install single executable; stores settings beside the exe in `graphite.settings.json` |
+| **Windows Installer (Setup)** | [Graphite_Setup_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_Setup_v1.0.3.exe) | Per-user installer with Start Menu & Desktop shortcuts, `.md` "Open with" registration, and uninstaller (no admin required) |
+| **Portable Edition** | [Graphite_v1.0.3.exe](https://github.com/hwangsy0012/Graphite/releases/download/v1.0.3/Graphite_v1.0.3.exe) | Zero-install single executable; stores settings beside the exe in `graphite.settings.json` |
 
 ### System Requirements (Windows Compatibility)
 
@@ -110,6 +115,10 @@
 ### Key Features
 
 - **Multi-Tab Windows Interface**: Open files via dialog, drag-and-drop, or CLI arguments, with duplicate prevention, `Ctrl+Tab` cycling, and instant reflow on window resize or `F11` fullscreen.
+- **Natural-Order Folder Traversal (`<<` / `>>` · `Alt+←/→`)**: Browse sibling `.md` files inside the current folder sorted numerically in ascending natural order (`1 → 2 → … → 9 → 10 → … → 99 → 100`).
+- **Safe Hyperlink Handling**:
+  - Local Markdown links (relative, Windows absolute, or `file:///.../*.md`) open inside a **new tab** (or focus the tab if already open; non-Markdown targets are blocked).
+  - External web URLs (`http://`, `https://`, `mailto:`) display an **`Open external link?` (`연결할까요?`)** confirmation dialog showing the full URL before launching the default Windows browser on **Open (`연결`)**, or aborting cleanly on **Cancel (`취소`)**.
 - **Dual Viewing Modes**:
   - **Notepad Mode**: Continuous rendered Markdown flow inside a fixed reading measure so zooming increases font size and strictly decreases characters per line.
   - **Layout Mode (A4 Default + Presets & Custom Paper)**: Paginates using **A4 (`210 × 297 mm`)** by default, plus **A3, A5, B5 (JIS), US Letter, US Legal, Executive**, custom **Width × Height (`80–600 mm`)**, quick orientation swap (`⇄`), and individual **Top / Bottom / Left / Right margins (`0–80 mm`)**. Includes orphan-heading protection, `thead`-cloning table splits, code-block line splits, explicit `<!-- pagebreak -->` directives, and local relative image rendering. Zooming scales the physical paper sheets with invariant line & page breaks.
@@ -129,6 +138,7 @@
 | `Ctrl + ,` | Toggle Options menu |
 | `Ctrl + O` / `Ctrl + N` / `Ctrl + W` | Open file(s) / New tab / Close tab |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab` | Cycle open tabs |
+| `Alt + ←` / `Alt + →` (or `<<` / `>>`) | Previous / next `.md` file in same folder (natural numeric order) |
 | `Ctrl + Shift + (+ / - / 0 / Wheel)` | Mode-aware zoom (`40%–300%`, reset `100%`) |
 | `Ctrl + (+ / - / 0 / Wheel)` | Same mode-aware zoom (toggleable in Options) |
 | `Ctrl + F` | Find in document (`Enter` / `Shift+Enter` / `Esc`) |
@@ -152,7 +162,7 @@
 
 ### Documentation & Samples
 
-- [CHANGELOG.md](CHANGELOG.md) — Version history (`v0.1.0` → `v1.0.2`)
+- [CHANGELOG.md](CHANGELOG.md) — Version history (`v0.1.0` → `v1.0.3`)
 - [WORK_GUIDELINES.md](WORK_GUIDELINES.md) — Architecture invariants & engineering rules
 - [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — Detailed technical design
 - [samples/](samples/) — Guide, pagination stress test, XSS security test, TeX math showcase, and local SVG diagram

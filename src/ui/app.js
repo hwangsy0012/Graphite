@@ -1,9 +1,10 @@
 /* ==========================================================================
-   Graphite — Embedded UI Controller (v1.0.2)
+   Graphite — Embedded UI Controller (v1.0.3)
    Handles: IPC, Live KO/EN i18n, Options Modal, Paper Presets & Margins,
-            Offline KaTeX Math, Shared Themes, Intelligent Pagination,
-            Dual-Shortcut Zoom, Ctrl+F Search, Collapsible TOC, F5 Polling,
-            Edit Draft Sync, Print
+            Offline KaTeX Math, Folder Natural-Order Traversal (<< / >>),
+            Local Link New-Tab & External URL Confirm Modal,
+            Shared Themes, Intelligent Pagination, Dual-Shortcut Zoom,
+            Ctrl+F Search, Collapsible TOC, F5 Polling, Edit Draft Sync, Print
    ========================================================================== */
 (function () {
   'use strict';
@@ -142,6 +143,16 @@
       optInstalled: '설치 모드',
       optReset: '기본값 복원',
       optDone: '닫기',
+      folderPrevTitle: (name) => `이전 파일: ${name} (Alt+←)`,
+      folderNextTitle: (name) => `다음 파일: ${name} (Alt+→)`,
+      folderNonePrev: '폴더의 첫 번째 파일입니다',
+      folderNoneNext: '폴더의 마지막 파일입니다',
+      folderPosTitle: (pos, total) => `같은 폴더 Markdown 파일 ${pos} / ${total}`,
+      folderEmptyTitle: '디스크에 저장된 파일이 아닙니다',
+      urlConfirmTitle: '연결할까요?',
+      urlConfirmDesc: 'Windows 기본 웹 브라우저로 아래 주소에 연결하시겠습니까?',
+      urlConfirmOpen: '연결',
+      urlConfirmCancel: '취소',
     },
     en: {
       tabOpen: '+ Open',
@@ -255,6 +266,16 @@
       optInstalled: 'Installed Mode',
       optReset: 'Reset Defaults',
       optDone: 'Close',
+      folderPrevTitle: (name) => `Previous file: ${name} (Alt+←)`,
+      folderNextTitle: (name) => `Next file: ${name} (Alt+→)`,
+      folderNonePrev: 'First file in folder',
+      folderNoneNext: 'Last file in folder',
+      folderPosTitle: (pos, total) => `Markdown file ${pos} / ${total} in folder`,
+      folderEmptyTitle: 'Not backed by a folder on disk',
+      urlConfirmTitle: 'Open external link?',
+      urlConfirmDesc: 'Open the following web address in your default Windows browser?',
+      urlConfirmOpen: 'Open',
+      urlConfirmCancel: 'Cancel',
     },
   };
 
@@ -269,6 +290,8 @@
   let paginationGeneration = 0;
   let optionsOpen = false;
   let katexFontsReady = false;
+  let urlConfirmOpen = false;
+  let pendingExternalUrl = null;
 
   // Search state
   let searchOpen = false;
@@ -290,6 +313,9 @@
     lblReload: document.getElementById('lbl-reload'),
     btnPrint: document.getElementById('btn-print'),
     lblPrint: document.getElementById('lbl-print'),
+    btnFolderPrev: document.getElementById('btn-folder-prev'),
+    btnFolderNext: document.getElementById('btn-folder-next'),
+    folderNavPos: document.getElementById('folder-nav-pos'),
     btnModeNotepad: document.getElementById('btn-mode-notepad'),
     btnModeLayout: document.getElementById('btn-mode-layout'),
     lblTheme: document.getElementById('lbl-theme'),
@@ -377,6 +403,13 @@
     optTab2: document.getElementById('opt-tab-2'),
     optTab4: document.getElementById('opt-tab-4'),
     optWordWrap: document.getElementById('opt-word-wrap'),
+    urlConfirmModal: document.getElementById('url-confirm-modal'),
+    urlConfirmTitle: document.getElementById('url-confirm-title'),
+    urlConfirmDesc: document.getElementById('url-confirm-desc'),
+    urlConfirmTarget: document.getElementById('url-confirm-target'),
+    btnUrlClose: document.getElementById('btn-url-close'),
+    btnUrlCancel: document.getElementById('btn-url-cancel'),
+    btnUrlOpen: document.getElementById('btn-url-open'),
   };
 
   function tr() {
@@ -584,6 +617,10 @@
     document.getElementById('opt-sub-word-wrap').textContent = t.optSubWordWrap;
     dom.btnOptionsReset.textContent = t.optReset;
     dom.btnOptionsDone.textContent = t.optDone;
+    dom.urlConfirmTitle.textContent = t.urlConfirmTitle;
+    dom.urlConfirmDesc.textContent = t.urlConfirmDesc;
+    dom.btnUrlOpen.textContent = t.urlConfirmOpen;
+    dom.btnUrlCancel.textContent = t.urlConfirmCancel;
   }
 
   function applySettingsToDom(settings) {
@@ -646,9 +683,46 @@
     dom.btnOptions.classList.remove('active');
   }
 
-  // Expose helper for automated visual audit harness
+  // Expose helpers for automated visual audit harness & Rust fragment jumps
   window.__graphiteOpenOptions = openOptionsModal;
   window.__graphiteCloseOptions = closeOptionsModal;
+
+  function openUrlConfirmModal(url) {
+    pendingExternalUrl = url;
+    urlConfirmOpen = true;
+    dom.urlConfirmTarget.textContent = url;
+    dom.urlConfirmModal.classList.remove('hidden');
+    setTimeout(() => dom.btnUrlOpen.focus(), 0);
+  }
+
+  function closeUrlConfirmModal() {
+    pendingExternalUrl = null;
+    urlConfirmOpen = false;
+    dom.urlConfirmModal.classList.add('hidden');
+  }
+
+  function updateFolderNavUi(folderNav) {
+    const t = tr();
+    if (!folderNav || !folderNav.total) {
+      dom.btnFolderPrev.disabled = true;
+      dom.btnFolderNext.disabled = true;
+      dom.btnFolderPrev.title = t.folderEmptyTitle;
+      dom.btnFolderNext.title = t.folderEmptyTitle;
+      dom.folderNavPos.textContent = '—';
+      dom.folderNavPos.title = t.folderEmptyTitle;
+      return;
+    }
+    dom.btnFolderPrev.disabled = !folderNav.has_prev;
+    dom.btnFolderNext.disabled = !folderNav.has_next;
+    dom.btnFolderPrev.title = folderNav.has_prev && folderNav.prev_name
+      ? t.folderPrevTitle(folderNav.prev_name)
+      : t.folderNonePrev;
+    dom.btnFolderNext.title = folderNav.has_next && folderNav.next_name
+      ? t.folderNextTitle(folderNav.next_name)
+      : t.folderNoneNext;
+    dom.folderNavPos.textContent = `${folderNav.position}/${folderNav.total}`;
+    dom.folderNavPos.title = t.folderPosTitle(folderNav.position, folderNav.total);
+  }
 
   // ======================== IPC Bridge ========================
 
@@ -1248,6 +1322,7 @@
     void target.offsetWidth;
     target.classList.add('toc-pulse');
   }
+  window.__graphiteJumpToHeading = jumpToHeading;
 
   // ======================== Tab Strip & Theme Dropdowns ========================
 
@@ -1401,11 +1476,12 @@
     dom.body.dataset.mode = snapshot.view_mode;
     dom.body.dataset.edit = tab.edit_mode;
 
-    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.2'}`;
+    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.3'}`;
     dom.optEditionPill.textContent = snapshot.is_portable ? t.optPortable : t.optInstalled;
     dom.optEditionPill.title = snapshot.settings_path || '';
 
     applyI18n(lang);
+    updateFolderNavUi(tab.folder_nav);
 
     // Mode toggle buttons
     dom.btnModeNotepad.classList.toggle('active', snapshot.view_mode === 'notepad');
@@ -1581,6 +1657,26 @@
     dom.externalBanner.classList.add('hidden');
   });
   dom.btnPrint.addEventListener('click', triggerPrint);
+  dom.btnFolderPrev.addEventListener('click', () => {
+    flushDraftNow();
+    sendIpc({ type: 'navigate_folder', delta: -1 });
+  });
+  dom.btnFolderNext.addEventListener('click', () => {
+    flushDraftNow();
+    sendIpc({ type: 'navigate_folder', delta: 1 });
+  });
+  dom.btnUrlClose.addEventListener('click', closeUrlConfirmModal);
+  dom.btnUrlCancel.addEventListener('click', closeUrlConfirmModal);
+  dom.urlConfirmModal.addEventListener('click', (e) => {
+    if (e.target === dom.urlConfirmModal) closeUrlConfirmModal();
+  });
+  dom.btnUrlOpen.addEventListener('click', () => {
+    const url = pendingExternalUrl;
+    closeUrlConfirmModal();
+    if (url) {
+      sendIpc({ type: 'open_external_url', url });
+    }
+  });
 
   dom.btnModeNotepad.addEventListener('click', () => sendIpc({ type: 'set_view_mode', mode: 'notepad' }));
   dom.btnModeLayout.addEventListener('click', () => sendIpc({ type: 'set_view_mode', mode: 'layout_a4' }));
@@ -1807,6 +1903,11 @@
       }
 
       if (key === 'Escape') {
+        if (urlConfirmOpen) {
+          e.preventDefault();
+          closeUrlConfirmModal();
+          return;
+        }
         if (optionsOpen) {
           e.preventDefault();
           closeOptionsModal();
@@ -1815,6 +1916,23 @@
         if (searchOpen) {
           e.preventDefault();
           closeSearchBar();
+          return;
+        }
+      }
+
+      // Alt + Left/Right: Natural-order sibling traversal in same folder
+      if (e.altKey && !e.ctrlKey && !e.shiftKey) {
+        const isEditing = state && state.active_tab && state.active_tab.edit_mode === 'editing';
+        if (!isEditing && key === 'ArrowLeft') {
+          e.preventDefault();
+          flushDraftNow();
+          sendIpc({ type: 'navigate_folder', delta: -1 });
+          return;
+        }
+        if (!isEditing && key === 'ArrowRight') {
+          e.preventDefault();
+          flushDraftNow();
+          sendIpc({ type: 'navigate_folder', delta: 1 });
           return;
         }
       }
@@ -1956,16 +2074,22 @@
   document.addEventListener('click', (e) => {
     const anchor = e.target.closest && e.target.closest('.md-content a[href]');
     if (!anchor) return;
-    const href = anchor.getAttribute('href') || '';
+    const href = (anchor.getAttribute('href') || '').trim();
+    if (!href) return;
+    e.preventDefault();
     if (href.startsWith('#')) {
-      e.preventDefault();
       jumpToHeading(href.slice(1));
       return;
     }
     if (/^(https?:|mailto:)/i.test(href)) {
-      e.preventDefault();
-      sendIpc({ type: 'open_external_url', url: href });
+      openUrlConfirmModal(href);
+      return;
     }
+    if (/^(javascript:|vbscript:|data:)/i.test(href)) {
+      return;
+    }
+    flushDraftNow();
+    sendIpc({ type: 'open_local_link', href });
   });
 
   sendIpc({ type: 'ready' });

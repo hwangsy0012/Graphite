@@ -63,12 +63,12 @@ def run_snapshot(md_rel_path: str) -> dict:
     return json.loads(proc.stdout.strip())
 
 
-def build_injected_html(scenario: str, snapshot_json: str) -> bytes:
+def build_injected_html(scenario: str, snapshot_json: str, mode: str = "dom") -> bytes:
     index_html = (UI_DIR / "index.html").read_text(encoding="utf-8")
     # Inject a tiny harness script right before </body> that waits for app.js then drives the scenario
     harness_tag = (
         f'<script id="graphite-verify-data" type="application/json">{snapshot_json.replace("</", "<\\/")}</script>\n'
-        f'<script>window.__GRAPHITE_SCENARIO = {json.dumps(scenario)};</script>\n'
+        f'<script>window.__GRAPHITE_SCENARIO = {json.dumps(scenario)}; window.__VERIFY_MODE = {json.dumps(mode)};</script>\n'
         '<script src="/__verify_harness.js"></script>\n'
     )
     return index_html.replace("</body>", harness_tag + "</body>").encode("utf-8")
@@ -367,6 +367,73 @@ HARNESS_JS = r"""
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
       emitReport({ scenario, a4: measureA4Sheets(), math: measureMath(), darkAttr: document.body.dataset.dark });
+    } else if (scenario === 'links_and_folder_nav') {
+      const ipcLog = [];
+      window.ipc = { postMessage: function (raw) { ipcLog.push(JSON.parse(raw)); } };
+      snap.view_mode = 'notepad';
+      snap.resolved_lang = 'ko';
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+
+      const folderPos = document.getElementById('folder-nav-pos').textContent;
+      const prevBtn = document.getElementById('btn-folder-prev');
+      const nextBtn = document.getElementById('btn-folder-next');
+      const prevDisabled = prevBtn.disabled;
+      const nextDisabled = nextBtn.disabled;
+      const prevTitle = prevBtn.title;
+
+      // 1) Click local .md link -> expects open_local_link IPC
+      const localAnchor = Array.from(document.querySelectorAll('#notepad-article a')).find((a) =>
+        (a.getAttribute('href') || '').includes('04_tex_math_showcase.md')
+      );
+      if (localAnchor) localAnchor.click();
+      const localLinkMsg = ipcLog.find((m) => m.type === 'open_local_link') || null;
+
+      // 2) Click external URL -> popup MUST open and NO open_external_url IPC yet!
+      const extAnchor = Array.from(document.querySelectorAll('#notepad-article a')).find((a) =>
+        (a.getAttribute('href') || '').startsWith('https://github.com/')
+      );
+      if (extAnchor) extAnchor.click();
+      await new Promise((r) => setTimeout(r, 80));
+
+      const modal = document.getElementById('url-confirm-modal');
+      const modalOpen = !modal.classList.contains('hidden');
+      const modalTitle = document.getElementById('url-confirm-title').textContent;
+      const modalUrl = document.getElementById('url-confirm-target').textContent;
+      const openBtnText = document.getElementById('btn-url-open').textContent;
+      const cancelBtnText = document.getElementById('btn-url-cancel').textContent;
+      const sentBeforeConfirm = ipcLog.filter((m) => m.type === 'open_external_url').length;
+
+      // Check cancel then re-open & confirm only when dumping DOM (skip closing for screenshot mode)
+      let cancelHidesModal = false;
+      let sentAfterCancel = 0;
+      let sentAfterConfirm = 0;
+      if (window.__VERIFY_MODE === 'dom') {
+        document.getElementById('btn-url-cancel').click();
+        cancelHidesModal = modal.classList.contains('hidden');
+        sentAfterCancel = ipcLog.filter((m) => m.type === 'open_external_url').length;
+        if (extAnchor) extAnchor.click();
+        document.getElementById('btn-url-open').click();
+        sentAfterConfirm = ipcLog.filter((m) => m.type === 'open_external_url').length;
+      }
+
+      emitReport({
+        scenario,
+        folderPos,
+        prevDisabled,
+        nextDisabled,
+        prevTitle,
+        localLinkMsg,
+        modalOpen,
+        modalTitle,
+        modalUrl,
+        openBtnText,
+        cancelBtnText,
+        sentBeforeConfirm,
+        cancelHidesModal,
+        sentAfterCancel,
+        sentAfterConfirm,
+      });
     } else if (scenario === 'letter_preset') {
       snap.view_mode = 'layout_a4';
       snap.active_tab.zoom_percent = 100;
@@ -461,7 +528,8 @@ def make_handler(snapshots: dict[str, str]):
                 # /scenario/<doc_key>/<scenario_name>
                 segs = path[len("/scenario/"):].split("/", 1)
                 if len(segs) == 2 and segs[0] in snapshots:
-                    body = build_injected_html(segs[1], snapshots[segs[0]])
+                    mode = "shot" if "mode=shot" in parsed.query else "dom"
+                    body = build_injected_html(segs[1], snapshots[segs[0]], mode=mode)
                     self._send(200, "text/html; charset=utf-8", body)
                     return
 
@@ -576,11 +644,13 @@ def main() -> int:
     guide_snap = run_snapshot("samples/01_graphite_guide.md")
     stress_snap = run_snapshot("samples/02_pagination_stress.md")
     math_snap = run_snapshot("samples/04_tex_math_showcase.md")
+    links_snap = run_snapshot("samples/05_links_and_navigation.md")
 
     snapshots = {
         "guide": json.dumps(guide_snap, ensure_ascii=False),
         "stress": json.dumps(stress_snap, ensure_ascii=False),
         "math": json.dumps(math_snap, ensure_ascii=False),
+        "links": json.dumps(links_snap, ensure_ascii=False),
     }
 
     handler = make_handler(snapshots)
@@ -611,6 +681,7 @@ def main() -> int:
             ("math", "math_notepad_100", "16_math_notepad.png"),
             ("math", "math_layout_a4", "17_math_layout_a4.png"),
             ("math", "math_dark_theme", "19_math_dark_theme.png"),
+            ("links", "links_and_folder_nav", "20_url_confirm_modal.png"),
         ]
 
         for doc_key, sc_name, png_name in scenarios:
@@ -618,7 +689,8 @@ def main() -> int:
             print(f"[verify_ui] Running {doc_key}/{sc_name} ...")
             rep = edge_dump_report(url)
             reports[sc_name] = rep
-            edge_screenshot(url, OUT_DIR / png_name)
+            shot_url = url + ("?mode=shot" if sc_name == "links_and_folder_nav" else "")
+            edge_screenshot(shot_url, OUT_DIR / png_name)
 
         # Print-to-PDF from Graphite Dark theme to verify auto white-paper print conversion
         pdf_url = f"http://127.0.0.1:{port}/scenario/stress/print_dark"
@@ -776,6 +848,28 @@ def main() -> int:
         print(f"  [Math PDF] {math_pdf_path.name} ({math_pdf_size:,} bytes)")
         if math_pdf_size < 20_000:
             failures.append(f"Math PDF unexpectedly tiny: {math_pdf_size} bytes")
+
+        ln = reports["links_and_folder_nav"]
+        print(
+            f"  [Links & Nav] pos={ln['folderPos']} prevDis={ln['prevDisabled']} nextDis={ln['nextDisabled']} "
+            f"local={ln['localLinkMsg']} modal='{ln['modalTitle']}' btns=({ln['openBtnText']},{ln['cancelBtnText']}) "
+            f"ipc=({ln['sentBeforeConfirm']},{ln['sentAfterCancel']},{ln['sentAfterConfirm']})"
+        )
+        if not (ln["folderPos"] == "5/5" and not ln["prevDisabled"] and ln["nextDisabled"] and "04_tex_math_showcase.md" in ln["prevTitle"]):
+            failures.append(f"Folder nav check failed: {ln}")
+        if not (ln["localLinkMsg"] and ln["localLinkMsg"].get("href") == "./04_tex_math_showcase.md"):
+            failures.append(f"Local link IPC check failed: {ln}")
+        if not (
+            ln["modalOpen"]
+            and ln["modalTitle"] == "연결할까요?"
+            and ln["openBtnText"] == "연결"
+            and ln["cancelBtnText"] == "취소"
+            and ln["sentBeforeConfirm"] == 0
+            and ln["cancelHidesModal"]
+            and ln["sentAfterCancel"] == 0
+            and ln["sentAfterConfirm"] == 1
+        ):
+            failures.append(f"URL confirm modal check failed: {ln}")
 
         (OUT_DIR / "reports.json").write_text(json.dumps(reports, ensure_ascii=False, indent=2), encoding="utf-8")
 

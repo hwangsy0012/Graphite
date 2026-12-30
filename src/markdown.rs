@@ -153,6 +153,20 @@ pub fn render_markdown_with_options(
                 }
                 events.push(event);
             }
+            Event::Start(Tag::Link {
+                link_type,
+                dest_url,
+                title,
+                id,
+            }) => {
+                let rewritten = rewrite_link_url(&dest_url);
+                events.push(Event::Start(Tag::Link {
+                    link_type,
+                    dest_url: CowStr::Boxed(rewritten.into_boxed_str()),
+                    title,
+                    id,
+                }));
+            }
             Event::Start(Tag::Image {
                 link_type,
                 dest_url,
@@ -284,6 +298,49 @@ fn is_closing_fence(trimmed: &str, fence_char: char, min_len: usize) -> bool {
         }
     }
     count >= min_len
+}
+
+/// Preserves safe local Markdown links (`C:\...`, `file:///.../*.md`, and relative paths)
+/// while letting `ammonia` strip dangerous schemes (`javascript:`, `data:`, non-md `file:`).
+fn rewrite_link_url(raw_url: &str) -> String {
+    let trimmed = raw_url.trim();
+    if trimmed.is_empty() || trimmed.starts_with('#') {
+        return trimmed.to_string();
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("mailto:")
+    {
+        return trimmed.to_string();
+    }
+    if lower.starts_with("javascript:")
+        || lower.starts_with("vbscript:")
+        || lower.starts_with("data:")
+    {
+        return trimmed.to_string();
+    }
+
+    if let Some(local_part) = crate::file_io::strip_file_url(trimmed) {
+        let before_hash = local_part.split(['#', '?']).next().unwrap_or(local_part);
+        let decoded = percent_decode_str(before_hash).decode_utf8_lossy();
+        if crate::file_io::is_supported_markdown_path(std::path::Path::new(decoded.as_ref())) {
+            let encoded = utf8_percent_encode(local_part, PATH_SEGMENT_ENCODE_SET);
+            return format!("/open-local/{encoded}");
+        }
+        return trimmed.to_string();
+    }
+
+    if crate::file_io::is_windows_abs_path(trimmed) {
+        let normalized = trimmed.replace('\\', "/");
+        let before_hash = normalized.split(['#', '?']).next().unwrap_or(&normalized);
+        let decoded = percent_decode_str(before_hash).decode_utf8_lossy();
+        if crate::file_io::is_supported_markdown_path(std::path::Path::new(decoded.as_ref())) {
+            let encoded = utf8_percent_encode(&normalized, PATH_SEGMENT_ENCODE_SET);
+            return format!("/open-local/{encoded}");
+        }
+        return trimmed.to_string();
+    }
+
+    trimmed.replace('\\', "/")
 }
 
 /// Rewrites relative image paths to Graphite's tab-scoped `/asset/<tab_id>/...` route.
@@ -732,5 +789,35 @@ $$<img src=x onerror=alert(1)>$$
             "{}",
             rendered.html
         );
+    }
+
+    #[test]
+    fn rewrites_local_markdown_links_safely_and_strips_non_md_file_urls() {
+        let md = "\
+[상대](./02_next.md)
+[역슬래시](.\\sub\\guide.md)
+[절대경로](<C:\\docs\\chapter 1.md>)
+[fileURL](file:///C:/docs/part.md)
+[차단](file:///C:/Windows/win.ini)
+[JS차단](javascript:alert(1))
+";
+        let rendered = render_markdown(md, 1);
+        assert!(
+            rendered.html.contains(r#"href="./02_next.md""#),
+            "{}",
+            rendered.html
+        );
+        assert!(
+            rendered.html.contains(r#"href="./sub/guide.md""#),
+            "{}",
+            rendered.html
+        );
+        assert!(
+            rendered.html.contains(r#"href="/open-local/"#),
+            "{}",
+            rendered.html
+        );
+        assert!(!rendered.html.contains("win.ini"), "{}", rendered.html);
+        assert!(!rendered.html.contains("javascript:"), "{}", rendered.html);
     }
 }

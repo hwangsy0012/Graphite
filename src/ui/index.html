@@ -38,6 +38,11 @@
         <button id="btn-print" class="tool-btn" title="인쇄 (Ctrl+P)">
           <span id="lbl-print">인쇄</span>
         </button>
+        <div class="folder-nav" role="group" aria-label="Folder navigation">
+          <button id="btn-folder-prev" class="folder-nav-btn" title="이전 파일 (Alt+←)" disabled>&lt;&lt;</button>
+          <span id="folder-nav-pos" class="folder-nav-pos" title="같은 폴더 내 Markdown 파일 위치">—</span>
+          <button id="btn-folder-next" class="folder-nav-btn" title="다음 파일 (Alt+→)" disabled>&gt;&gt;</button>
+        </div>
       </div>
 
       <div class="toolbar-group toolbar-center">
@@ -150,7 +155,7 @@
         <div class="options-title-wrap">
           <span class="options-gear">⚙</span>
           <h2 id="opt-modal-title" class="options-title">옵션</h2>
-          <span id="opt-version-badge" class="options-version">v1.0.2</span>
+          <span id="opt-version-badge" class="options-version">v1.0.3</span>
         </div>
         <button id="btn-options-close" class="options-close-btn" aria-label="Close options">×</button>
       </div>
@@ -395,6 +400,24 @@
   <div id="a4-measure-sandbox" class="a4-measure-sandbox no-print" aria-hidden="true">
     <div id="a4-measure-content" class="md-content a4-sheet-content"></div>
     <div id="a4-split-probe" class="md-content a4-sheet-content"></div>
+  </div>
+
+  <!-- External URL Confirmation Modal -->
+  <div id="url-confirm-modal" class="options-backdrop no-print hidden" role="dialog" aria-modal="true" aria-labelledby="url-confirm-title">
+    <div class="url-confirm-dialog">
+      <div class="options-header">
+        <h2 id="url-confirm-title" class="options-title">연결할까요?</h2>
+        <button id="btn-url-close" class="options-close-btn" aria-label="Close">×</button>
+      </div>
+      <div class="url-confirm-body">
+        <p id="url-confirm-desc" class="url-confirm-desc">Windows 기본 웹 브라우저로 아래 주소에 연결하시겠습니까?</p>
+        <div id="url-confirm-target" class="url-confirm-box"></div>
+      </div>
+      <div class="options-footer url-confirm-footer">
+        <button id="btn-url-cancel" class="opt-btn-secondary">취소</button>
+        <button id="btn-url-open" class="opt-btn-primary">연결</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Notification Stack -->

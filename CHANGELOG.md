@@ -2,6 +2,16 @@
 
 All notable changes to **Graphite** are documented in this file.
 
+## [1.0.3] — 2026-12-30
+
+**동일 폴더 자연순 순회 (`<<` / `>>`) 및 로컬/외부 하이퍼링크 처리**
+
+### Added
+- **Same-Folder Natural-Order Traversal (`<<` / `>>` & `Alt + ← / →`)**: Added compact toolbar navigation controls displaying current position (`N/M`) and stepping to previous/next sibling `.md` files in the same folder using overflow-free natural numeric ascending order (`1_시작.md → 2_대기.md → … → 9_단원정리.md → 10_마무리.md → … → 99 → 100`). Unsaved changes are guarded before replacing the active tab.
+- **Local Markdown Links Open in New Tab**: Clicking relative (`./`, `../`, backslash), Windows absolute (`C:\.../*.md`), or `file:///.../*.md` hyperlinks resolves and opens the target `.md` document in a **new tab** (focusing existing tabs when already open, and blocking non-Markdown files).
+- **External URL Confirmation Popup (`연결할까요?` / `Open external link?`)**: Clicking any `http://`, `https://`, or `mailto:` URL displays a modal showing the exact destination address with **`연결` (`Open`)** (launches the Windows default web browser via native `ShellExecuteW`) and **`취소` (`Cancel`)** buttons.
+- **Sample & Verification**: Added `samples/05_links_and_navigation.md`, unit tests for natural sort / sibling inspection / local link resolution / folder navigation dirty guard, integration tests, and automated Headless Edge UI verification (`tools/verify_ui.py`) asserting IPC payloads and modal flows.
+
 ## [1.0.2] — 2026-12-30
 
 **오프라인 TeX 수식 지원 (KaTeX v0.19.5 내장) / Offline TeX Math Support (Bundled KaTeX v0.19.5)**

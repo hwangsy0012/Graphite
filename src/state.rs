@@ -1,5 +1,8 @@
 use crate::error::AppError;
-use crate::file_io::{LineEnding, read_markdown_file, read_mtime, write_markdown_file};
+use crate::file_io::{
+    LineEnding, inspect_folder_siblings, read_markdown_file, read_mtime,
+    resolve_local_markdown_link, write_markdown_file,
+};
 use crate::i18n::{
     ResolvedLang, resolve_language, untitled_title, welcome_markdown, welcome_title,
 };
@@ -87,6 +90,17 @@ pub struct TabSummaryDto {
     pub externally_modified: bool,
 }
 
+/// Serializable sibling folder navigation info for the toolbar `<<` / `>>` controls.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct FolderNavDto {
+    pub has_prev: bool,
+    pub has_next: bool,
+    pub prev_name: Option<String>,
+    pub next_name: Option<String>,
+    pub position: usize,
+    pub total: usize,
+}
+
 /// Serializable full payload for the currently active tab.
 #[derive(Debug, Clone, Serialize)]
 pub struct ActiveTabDto {
@@ -103,6 +117,7 @@ pub struct ActiveTabDto {
     pub disk_content: String,
     pub draft_content: String,
     pub disk_content_len: usize,
+    pub folder_nav: FolderNavDto,
 }
 
 /// Strips Windows verbatim extended-length prefix (`\\?\`) for clean user-facing path display.
@@ -474,6 +489,94 @@ impl AppState {
         GuardOutcome::Completed
     }
 
+    /// Opens a sibling Markdown file in the same folder sorted in natural ascending order.
+    /// Switches tabs if the sibling is already open; otherwise replaces the active tab in place
+    /// after confirming unsaved edits when `force` is false.
+    pub fn navigate_folder_sibling(
+        &mut self,
+        delta: i8,
+        force: bool,
+    ) -> Result<GuardOutcome, AppError> {
+        let Some((tab_id, curr_path, is_dirty)) = self
+            .active_tab()
+            .and_then(|t| t.file_path.clone().map(|p| (t.id, p, t.is_dirty())))
+        else {
+            return Ok(GuardOutcome::Completed);
+        };
+
+        let nav = inspect_folder_siblings(&curr_path);
+        let target = if delta < 0 {
+            nav.prev_path
+        } else if delta > 0 {
+            nav.next_path
+        } else {
+            None
+        };
+        let Some(target_path) = target else {
+            return Ok(GuardOutcome::Completed);
+        };
+
+        let canonical_target =
+            fs::canonicalize(&target_path).map_err(|_| AppError::FileNotFound {
+                path: target_path.clone(),
+            })?;
+
+        if let Some(existing) = self
+            .tabs
+            .iter()
+            .find(|t| t.file_path.as_deref() == Some(canonical_target.as_path()))
+        {
+            let existing_id = existing.id;
+            self.active_tab_id = Some(existing_id);
+            return Ok(GuardOutcome::Completed);
+        }
+
+        if is_dirty && !force {
+            return Ok(GuardOutcome::NeedsConfirmation);
+        }
+
+        let loaded = read_markdown_file(&canonical_target)?;
+        let title = loaded
+            .canonical_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("문서.md")
+            .to_string();
+        let new_parent = loaded.canonical_path.parent().map(Path::to_path_buf);
+        let enable_math = self.settings.enable_tex_math;
+        let rendered = render_markdown_with_options(&loaded.content, tab_id, enable_math);
+
+        let tab_mut = self
+            .tab_by_id_mut(tab_id)
+            .ok_or(AppError::InvalidTab { tab_id })?;
+        tab_mut.file_path = Some(loaded.canonical_path);
+        tab_mut.title = title;
+        tab_mut.is_welcome = false;
+        tab_mut.disk_content = loaded.content.clone();
+        tab_mut.draft_content = loaded.content;
+        tab_mut.has_bom = loaded.has_bom;
+        tab_mut.line_ending = loaded.line_ending;
+        tab_mut.edit_mode = EditMode::ReadOnly;
+        tab_mut.scroll_ratio = 0.0;
+        tab_mut.last_mtime = loaded.mtime;
+        tab_mut.externally_modified = false;
+        tab_mut.rendered = rendered;
+
+        if let Some(parent) = new_parent {
+            self.set_base_dir(tab_id, parent);
+        }
+        Ok(GuardOutcome::Completed)
+    }
+
+    /// Resolves and opens a local Markdown link in a new tab (or focuses existing tab).
+    pub fn open_local_link(&mut self, raw_href: &str) -> Result<(u64, Option<String>), AppError> {
+        let active_path = self.active_tab().and_then(|t| t.file_path.clone());
+        let (target_path, fragment) =
+            resolve_local_markdown_link(active_path.as_deref(), raw_href)?;
+        let tab_id = self.open_file(&target_path)?;
+        Ok((tab_id, fragment))
+    }
+
     /// Reloads the active tab from disk while preserving `scroll_ratio`.
     pub fn reload_tab(&mut self, id: u64, force: bool) -> Result<GuardOutcome, AppError> {
         let (path, is_editing_dirty) = {
@@ -614,20 +717,39 @@ impl AppState {
             })
             .collect();
 
-        let active_tab = self.active_tab().map(|t| ActiveTabDto {
-            id: t.id,
-            title: t.title.clone(),
-            file_path: t.file_path.as_deref().map(display_path),
-            is_dirty: t.is_dirty(),
-            edit_mode: t.edit_mode,
-            zoom_percent: t.zoom_percent,
-            scroll_ratio: t.scroll_ratio,
-            externally_modified: t.externally_modified,
-            rendered_html: t.rendered.html.clone(),
-            toc: t.rendered.toc.clone(),
-            disk_content: t.disk_content.clone(),
-            draft_content: t.draft_content.clone(),
-            disk_content_len: t.disk_content.chars().count(),
+        let active_tab = self.active_tab().map(|t| {
+            let folder_nav = t
+                .file_path
+                .as_deref()
+                .map(|p| {
+                    let info = inspect_folder_siblings(p);
+                    FolderNavDto {
+                        has_prev: info.has_prev,
+                        has_next: info.has_next,
+                        prev_name: info.prev_name,
+                        next_name: info.next_name,
+                        position: info.position,
+                        total: info.total,
+                    }
+                })
+                .unwrap_or_default();
+
+            ActiveTabDto {
+                id: t.id,
+                title: t.title.clone(),
+                file_path: t.file_path.as_deref().map(display_path),
+                is_dirty: t.is_dirty(),
+                edit_mode: t.edit_mode,
+                zoom_percent: t.zoom_percent,
+                scroll_ratio: t.scroll_ratio,
+                externally_modified: t.externally_modified,
+                rendered_html: t.rendered.html.clone(),
+                toc: t.rendered.toc.clone(),
+                disk_content: t.disk_content.clone(),
+                draft_content: t.draft_content.clone(),
+                disk_content_len: t.disk_content.chars().count(),
+                folder_nav,
+            }
         });
 
         UiSnapshot {
@@ -850,6 +972,73 @@ mod tests {
             display_path(Path::new(r"C:\normal\doc.md")),
             r"C:\normal\doc.md"
         );
+    }
+
+    #[test]
+    fn navigates_folder_siblings_in_natural_order_with_dirty_guard() {
+        let dir = TempDir::new().expect("tempdir");
+        for f in ["1_시작.md", "2_대기.md", "9_단원정리.md", "10_마무리.md"] {
+            fs::write(dir.path().join(f), format!("# {f}\n")).expect("write");
+        }
+
+        let mut state = AppState::new_with_welcome();
+        state
+            .open_file(&dir.path().join("1_시작.md"))
+            .expect("open 1");
+        assert_eq!(state.active_tab().unwrap().title, "1_시작.md");
+
+        assert_eq!(
+            state.navigate_folder_sibling(1, false).unwrap(),
+            GuardOutcome::Completed
+        );
+        assert_eq!(state.active_tab().unwrap().title, "2_대기.md");
+
+        assert_eq!(
+            state.navigate_folder_sibling(1, false).unwrap(),
+            GuardOutcome::Completed
+        );
+        assert_eq!(state.active_tab().unwrap().title, "9_단원정리.md");
+
+        assert_eq!(
+            state.navigate_folder_sibling(1, false).unwrap(),
+            GuardOutcome::Completed
+        );
+        assert_eq!(state.active_tab().unwrap().title, "10_마무리.md");
+
+        let id = state.active_tab_id.unwrap();
+        state.enter_edit_mode(id).unwrap();
+        state.update_draft(id, "unsaved".into()).unwrap();
+        assert_eq!(
+            state.navigate_folder_sibling(-1, false).unwrap(),
+            GuardOutcome::NeedsConfirmation
+        );
+        assert_eq!(state.active_tab().unwrap().title, "10_마무리.md");
+
+        assert_eq!(
+            state.navigate_folder_sibling(-1, true).unwrap(),
+            GuardOutcome::Completed
+        );
+        assert_eq!(state.active_tab().unwrap().title, "9_단원정리.md");
+        assert_eq!(state.active_tab().unwrap().edit_mode, EditMode::ReadOnly);
+    }
+
+    #[test]
+    fn open_local_link_opens_target_in_new_tab() {
+        let dir = TempDir::new().expect("tempdir");
+        let a = dir.path().join("a.md");
+        let b = dir.path().join("b.md");
+        fs::write(&a, "# A\n\n[go](./b.md)").expect("write a");
+        fs::write(&b, "# B\n").expect("write b");
+
+        let mut state = AppState::new_with_welcome();
+        state.open_file(&a).expect("open a");
+        assert_eq!(state.tabs.len(), 1);
+
+        let (new_id, frag) = state.open_local_link("./b.md#top").expect("open link");
+        assert_eq!(state.tabs.len(), 2);
+        assert_eq!(state.active_tab_id, Some(new_id));
+        assert_eq!(state.active_tab().unwrap().title, "b.md");
+        assert_eq!(frag.as_deref(), Some("top"));
     }
 
     #[test]

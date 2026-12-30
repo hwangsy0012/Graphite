@@ -423,6 +423,60 @@ body {
   color: #fdba74;
 }
 
+/* Same-Folder Natural-Order Traversal (<< / >>) */
+.folder-nav {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 6px;
+  background: var(--chrome-elevated);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.folder-nav-btn {
+  width: 28px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--chrome-text);
+  font-family: 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.folder-nav-btn:hover:not(:disabled) {
+  background: var(--chrome-hover);
+  color: #fdba74;
+}
+
+.folder-nav-btn:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+.folder-nav-pos {
+  min-width: 34px;
+  height: 100%;
+  padding: 0 5px;
+  border-left: 1px solid var(--chrome-border);
+  border-right: 1px solid var(--chrome-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 10.5px;
+  color: var(--chrome-muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
 /* Edit Mode Controls (Clear Physical Separation to Prevent Misclicks) */
 .edit-primary-btn {
   height: 30px;
@@ -1786,6 +1840,50 @@ body[data-editor-wrap="false"] .editor-textarea {
 
 .opt-btn-primary:hover {
   background: var(--chrome-accent-hover);
+}
+
+/* External URL Confirmation Popup */
+.url-confirm-dialog {
+  width: min(460px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: #171b24;
+  border: 1px solid #303749;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  color: var(--chrome-text);
+  overflow: hidden;
+}
+
+.url-confirm-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.url-confirm-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #dbe3ef;
+}
+
+.url-confirm-box {
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid #2e364a;
+  background: #10141d;
+  color: #fdba74;
+  font-family: 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: break-all;
+  user-select: text;
+}
+
+.url-confirm-footer {
+  justify-content: flex-end;
 }
 
 /* =========================== 1:1 Native A4 Print Rules =========================== */

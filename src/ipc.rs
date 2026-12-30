@@ -27,6 +27,8 @@ pub enum IpcCommand {
     PrintDocument,
     PollExternalChanges,
     OpenExternalUrl { url: String },
+    OpenLocalLink { href: String },
+    NavigateFolder { delta: i8 },
     UpdateSettings { settings: AppSettings },
     ResetSettings,
 }
@@ -87,6 +89,9 @@ mod tests {
             r#"{"type":"print_document"}"#,
             r#"{"type":"poll_external_changes"}"#,
             r#"{"type":"open_external_url","url":"https://github.com/hwangsy0012/Graphite"}"#,
+            r#"{"type":"open_local_link","href":"./02_next.md"}"#,
+            r#"{"type":"navigate_folder","delta":1}"#,
+            r#"{"type":"navigate_folder","delta":-1}"#,
             r#"{"type":"update_settings","settings":{"language":"en","default_view_mode":"layout_a4"}}"#,
             r#"{"type":"update_settings","settings":{"paper_preset":"letter","use_custom_margins":true,"margin_top_mm":18.5,"margin_bottom_mm":22.0,"margin_left_mm":15.0,"margin_right_mm":15.0,"enable_tex_math":false}}"#,
             r#"{"type":"reset_settings"}"#,

@@ -1,4 +1,4 @@
-# Build and verify Graphite v1.0.2 Portable & Windows Setup Installer
+# Build and verify Graphite v1.0.3 Portable & Windows Setup Installer
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -10,8 +10,8 @@ $PayloadGz = Join-Path $PayloadDir "graphite.exe.gz"
 $ReleaseDir = Join-Path $ProjectRoot ".rust-env\target\x86_64-pc-windows-msvc\release"
 $MainExe = Join-Path $ReleaseDir "graphite.exe"
 $SetupExe = Join-Path $ReleaseDir "graphite_setup.exe"
-$PortableOut = Join-Path $DistDir "Graphite_v1.0.2.exe"
-$SetupOut = Join-Path $DistDir "Graphite_Setup_v1.0.2.exe"
+$PortableOut = Join-Path $DistDir "Graphite_v1.0.3.exe"
+$SetupOut = Join-Path $DistDir "Graphite_Setup_v1.0.3.exe"
 $SampleMd = Join-Path $ProjectRoot "samples\01_graphite_guide.md"
 
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
@@ -75,8 +75,8 @@ Write-Host "  Silent uninstall completed cleanly" -ForegroundColor Green
 Write-Host "--- Portable Launch Smoke Test ---" -ForegroundColor Cyan
 $p2 = Start-Process -FilePath $PortableOut -ArgumentList "`"$SampleMd`"" -PassThru
 Start-Sleep -Seconds 3
-if ($p2.HasExited) { throw "Portable Graphite_v1.0.2.exe exited prematurely" }
+if ($p2.HasExited) { throw "Portable Graphite_v1.0.3.exe exited prematurely" }
 Stop-Process -Id $p2.Id -Force
-Write-Host "  Portable Graphite_v1.0.2.exe launch smoke test: OK" -ForegroundColor Green
+Write-Host "  Portable Graphite_v1.0.3.exe launch smoke test: OK" -ForegroundColor Green
 
 Write-Host "[pack] ALL RELEASE ARTIFACTS BUILT & VERIFIED!" -ForegroundColor Green
