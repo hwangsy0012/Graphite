@@ -156,6 +156,7 @@ pub struct ActiveTabDto {
     pub externally_modified: bool,
     pub rendered_html: String,
     pub toc: Vec<TocEntry>,
+    pub disk_content: String,
     pub draft_content: String,
     pub disk_content_len: usize,
 }
@@ -582,6 +583,7 @@ impl AppState {
             externally_modified: t.externally_modified,
             rendered_html: t.rendered.html.clone(),
             toc: t.rendered.toc.clone(),
+            disk_content: t.disk_content.clone(),
             draft_content: t.draft_content.clone(),
             disk_content_len: t.disk_content.chars().count(),
         });

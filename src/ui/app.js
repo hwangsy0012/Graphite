@@ -705,6 +705,41 @@
     dom.themeSelect.value = activeThemeId;
   }
 
+  function updateLiveDirtyUi() {
+    if (!state || !state.active_tab || state.active_tab.edit_mode !== 'editing') return;
+    const tab = state.active_tab;
+    const isDirty = dom.editorTextarea.value !== tab.disk_content;
+    tab.is_dirty = isDirty;
+
+    const summary = state.tabs.find((t) => t.id === tab.id);
+    if (summary) summary.is_dirty = isDirty;
+
+    dom.statusModePill.textContent = isDirty ? '편집 중 · 미저장' : '편집 중';
+    dom.statusModePill.classList.add('editing');
+
+    const activeItem = dom.tabList.querySelector('.tab-item.active');
+    if (activeItem) {
+      let dirtyDot = activeItem.querySelector('.tab-dirty-dot');
+      if (isDirty && !dirtyDot) {
+        dirtyDot = document.createElement('span');
+        dirtyDot.className = 'tab-dirty-dot';
+        dirtyDot.title = '저장되지 않은 변경 사항 있음';
+        activeItem.insertBefore(dirtyDot, activeItem.firstChild);
+      } else if (!isDirty && dirtyDot) {
+        dirtyDot.remove();
+      }
+    }
+  }
+
+  function cycleTab(delta) {
+    if (!state || !state.tabs || state.tabs.length < 2 || !state.active_tab) return;
+    const idx = state.tabs.findIndex((t) => t.id === state.active_tab.id);
+    if (idx === -1) return;
+    const nextIdx = (idx + delta + state.tabs.length) % state.tabs.length;
+    flushDraftNow();
+    sendIpc({ type: 'select_tab', id: state.tabs[nextIdx].id });
+  }
+
   function updateEditorStats() {
     const val = dom.editorTextarea.value;
     const lines = val ? val.split('\n').length : 1;
@@ -867,6 +902,12 @@
 
   function triggerPrint() {
     if (!state || !state.active_tab) return;
+    if (state.active_tab.edit_mode === 'editing' && state.active_tab.is_dirty) {
+      window.__graphiteToast(
+        'info',
+        '편집 중인 변경 사항은 저장 후 인쇄에 반영됩니다. 저장된 원본을 인쇄합니다.'
+      );
+    }
     if (searchOpen) {
       clearSearchHighlights();
     }
@@ -943,12 +984,13 @@
   // Editor draft live sync (strictly in-memory on Rust side, never auto-saved!)
   dom.editorTextarea.addEventListener('input', () => {
     updateEditorStats();
+    updateLiveDirtyUi();
     if (draftTimer) clearTimeout(draftTimer);
     draftTimer = setTimeout(flushDraftNow, 80);
   });
 
   dom.editorTextarea.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab') {
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       const ta = dom.editorTextarea;
       const start = ta.selectionStart;
@@ -956,6 +998,7 @@
       ta.value = ta.value.slice(0, start) + '    ' + ta.value.slice(end);
       ta.selectionStart = ta.selectionEnd = start + 4;
       updateEditorStats();
+      updateLiveDirtyUi();
       if (draftTimer) clearTimeout(draftTimer);
       draftTimer = setTimeout(flushDraftNow, 80);
     }
@@ -1017,6 +1060,13 @@
       }
 
       if (!e.ctrlKey || e.altKey) return;
+
+      // Ctrl+Tab / Ctrl+Shift+Tab: cycle open file tabs
+      if (key === 'Tab') {
+        e.preventDefault();
+        cycleTab(e.shiftKey ? -1 : 1);
+        return;
+      }
 
       // Zoom In: Ctrl+Shift+(+/=/NumpadAdd) OR Ctrl+(+/=/NumpadAdd)
       if (key === '+' || key === '=' || code === 'Equal' || code === 'NumpadAdd') {
