@@ -78,6 +78,7 @@ pub const WELCOME_MARKDOWN_KO: &str = r#"# Graphite에 오신 것을 환영합�
 - 메모장 모드 상단 **`[읽기 좋은 폭]`** 버튼을 끄면 창 좌우 폭 전체에 맞춰 내용이 넓게 나열됩니다(레이아웃 모드에서는 숨겨집니다).
 - **오프라인 TeX 수식(KaTeX v0.19.5 내장)**: 인라인 `$E = mc^2$`, 블록 `$$...$$`, ```` ```math ```` 펜스 블록을 인터넷 없이 선명하게 조판합니다. (옵션에서 끄기 가능)
 - **옵션(`Ctrl + ,`)** 메뉴에서 **용지 크기 프리셋**(A4, A3, A5, B5, Letter, Legal, Executive), **사용자 지정 가로 × 세로(mm)**, **상·하·좌·우 4면 여백(mm)**을 자유롭게 조정할 수 있습니다.
+- 레이아웃 모드 상단 **글꼴 배율(`50%–200%`)** 컨트롤로 용지 배율과 별도로 본문 글꼴 크기를 조절할 수 있으며, **실제 인쇄에도 동일하게 반영**됩니다.
 - **그래파이트 다크** 테마를 선택해도 실제 프린터 출력 시에는 자동으로 **백색 용지** 배색으로 전환되어 잉크를 아낍니다.
 
 ## 2. 안전한 읽기 전용 · 편집 모델
@@ -146,6 +147,7 @@ Open `.md` files from the top toolbar, or drag and drop them directly onto the w
 - Toggle **`[Reading Width]`** in Notepad Mode to switch between the comfortable reading measure and full window width (hidden in Layout Mode).
 - **Offline TeX Math (bundled KaTeX v0.19.5)**: Typesets inline `$E = mc^2$`, display `$$...$$`, and fenced ```` ```math ```` blocks offline with crisp print quality (toggleable in Options).
 - Open **Options (`Ctrl + ,`)** to switch paper presets (**A4, A3, A5, B5, Letter, Legal, Executive**), enter custom **Width × Height (mm)**, and fine-tune **Top / Bottom / Left / Right margins (mm)**.
+- In Layout Mode, use the **Font Scale (`50%–200%`)** control right beside paper zoom to resize document typography independently — applied 1:1 on printed output.
 - When printing with **Graphite Dark** active, pages automatically convert to crisp **white paper** to save ink (configurable in Options).
 
 ## 2. Safe Read-Only & Explicit Editing Model

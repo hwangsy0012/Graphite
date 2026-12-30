@@ -7,7 +7,9 @@ use crate::i18n::{
     ResolvedLang, resolve_language, untitled_title, welcome_markdown, welcome_title,
 };
 use crate::markdown::{RenderedMarkdown, TocEntry, render_markdown_with_options};
-use crate::settings::AppSettings;
+use crate::settings::{
+    AppSettings, LAYOUT_FONT_SCALE_DEFAULT, LAYOUT_FONT_SCALE_MAX, LAYOUT_FONT_SCALE_MIN,
+};
 use crate::theme::{ThemePreset, ThemeRegistry};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -683,6 +685,15 @@ impl AppState {
         self.settings.use_comfortable_width = !self.settings.use_comfortable_width;
     }
 
+    pub fn set_layout_font_scale(&mut self, percent: u16) {
+        self.settings.layout_font_scale_percent =
+            percent.clamp(LAYOUT_FONT_SCALE_MIN, LAYOUT_FONT_SCALE_MAX);
+    }
+
+    pub fn reset_layout_font_scale(&mut self) {
+        self.settings.layout_font_scale_percent = LAYOUT_FONT_SCALE_DEFAULT;
+    }
+
     pub fn has_any_dirty_tabs(&self) -> bool {
         self.tabs.iter().any(TabState::is_dirty)
     }
@@ -1059,6 +1070,32 @@ mod tests {
         assert!(!state.snapshot().settings.use_comfortable_width);
         state.toggle_comfortable_width();
         assert!(state.settings.use_comfortable_width);
+    }
+
+    #[test]
+    fn layout_font_scale_clamps_and_propagates_to_snapshot() {
+        let mut state = AppState::new_with_welcome();
+        assert_eq!(
+            state.snapshot().settings.layout_font_scale_percent,
+            LAYOUT_FONT_SCALE_DEFAULT
+        );
+        state.set_layout_font_scale(10);
+        assert_eq!(
+            state.snapshot().settings.layout_font_scale_percent,
+            LAYOUT_FONT_SCALE_MIN
+        );
+        state.set_layout_font_scale(999);
+        assert_eq!(
+            state.snapshot().settings.layout_font_scale_percent,
+            LAYOUT_FONT_SCALE_MAX
+        );
+        state.set_layout_font_scale(140);
+        assert_eq!(state.snapshot().settings.layout_font_scale_percent, 140);
+        state.reset_layout_font_scale();
+        assert_eq!(
+            state.snapshot().settings.layout_font_scale_percent,
+            LAYOUT_FONT_SCALE_DEFAULT
+        );
     }
 
     #[test]

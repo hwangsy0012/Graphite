@@ -2,6 +2,15 @@
 
 All notable changes to **Graphite** are documented in this file.
 
+## [1.0.5] — 2026-12-30
+
+**레이아웃 모드 · 인쇄용 독립 글꼴 배율(`50%–200%`) 컨트롤 추가**
+
+### Added
+- **Layout & Print Font Scale (`글꼴` 배율)**: Added a compact **`글꼴` (`Font`)** scale control (`50%–200%`, 5% step, click readout to reset `100%`) directly beside the **`용지` (`Paper`)** zoom control in Layout Mode (also mirrored in Options `Ctrl + ,` and persisted in `settings.json`). Hidden in Notepad Mode and Edit Mode.
+- **1:1 Pagination & Print Parity**: `--layout-font-scale` applies identically to `#a4-measure-content`, `#a4-split-probe`, live sheets, and `@media print` (never reset on print), guaranteeing printed/PDF pages match the on-screen scaled typography and page breaks 1:1.
+- **Tests & Visual Verification**: Added Rust unit/IPC tests for `layout_font_scale_percent` clamping and legacy JSON defaults, plus Headless Edge scenario `a4_font_scale_140` verifying computed font ratio (~1.4×), zero overflow, single-row Layout Mode toolbar at `1320px`, and exact PDF page-count parity.
+
 ## [1.0.4] — 2026-12-30
 
 **전체화면 레이아웃·창 복원 버그 수정 및 메모장 모드 `읽기 좋은 폭` 토글 추가**

@@ -506,6 +506,16 @@ fn handle_ipc_command(
         IpcCommand::ResetZoom => {
             state.reset_zoom();
         }
+        IpcCommand::SetLayoutFontScale { percent } => {
+            state.set_layout_font_scale(percent);
+            persist_settings_best_effort(state);
+            push_state(webview, window, state);
+        }
+        IpcCommand::ResetLayoutFontScale => {
+            state.reset_layout_font_scale();
+            persist_settings_best_effort(state);
+            push_state(webview, window, state);
+        }
         IpcCommand::EnterEditMode => {
             if let Some(id) = state.active_tab_id
                 && state.enter_edit_mode(id).is_ok()

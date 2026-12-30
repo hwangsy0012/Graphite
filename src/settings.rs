@@ -11,6 +11,9 @@ pub const PAPER_MAX_MM: f32 = 600.0;
 pub const MARGIN_MIN_MM: f32 = 0.0;
 pub const MARGIN_MAX_MM: f32 = 80.0;
 pub const MIN_PRINTABLE_MM: f32 = 40.0;
+pub const LAYOUT_FONT_SCALE_MIN: u16 = 50;
+pub const LAYOUT_FONT_SCALE_MAX: u16 = 200;
+pub const LAYOUT_FONT_SCALE_DEFAULT: u16 = 100;
 
 /// Built-in paper size presets for Layout Mode pagination and native printing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,6 +87,7 @@ pub struct AppSettings {
     pub margin_bottom_mm: f32,
     pub margin_left_mm: f32,
     pub margin_right_mm: f32,
+    pub layout_font_scale_percent: u16,
     pub show_a4_page_numbers: bool,
     pub force_white_paper_on_print: bool,
     pub show_pagebreak_hint_in_notepad: bool,
@@ -112,6 +116,7 @@ impl Default for AppSettings {
             margin_bottom_mm: 20.0,
             margin_left_mm: 20.0,
             margin_right_mm: 20.0,
+            layout_font_scale_percent: LAYOUT_FONT_SCALE_DEFAULT,
             show_a4_page_numbers: true,
             force_white_paper_on_print: true,
             show_pagebreak_hint_in_notepad: true,
@@ -128,6 +133,9 @@ impl AppSettings {
     /// Clamps numeric fields and falls back invalid identifiers to safe defaults.
     pub fn sanitize(&mut self) {
         self.default_zoom_percent = self.default_zoom_percent.clamp(ZOOM_MIN, ZOOM_MAX);
+        self.layout_font_scale_percent = self
+            .layout_font_scale_percent
+            .clamp(LAYOUT_FONT_SCALE_MIN, LAYOUT_FONT_SCALE_MAX);
         self.editor_tab_size = if self.editor_tab_size == 2 { 2 } else { 4 };
         self.theme_id = ThemeRegistry::find(&self.theme_id).id;
 
@@ -305,19 +313,23 @@ mod tests {
     fn sanitizes_out_of_range_settings() {
         let mut s = AppSettings {
             default_zoom_percent: 999,
+            layout_font_scale_percent: 500,
             editor_tab_size: 7,
             theme_id: "unknown-id".into(),
             ..AppSettings::default()
         };
         s.sanitize();
         assert_eq!(s.default_zoom_percent, ZOOM_MAX);
+        assert_eq!(s.layout_font_scale_percent, LAYOUT_FONT_SCALE_MAX);
         assert_eq!(s.editor_tab_size, 4);
         assert_eq!(s.theme_id, ThemeRegistry::DEFAULT_ID);
 
         s.default_zoom_percent = 1;
+        s.layout_font_scale_percent = 10;
         s.editor_tab_size = 2;
         s.sanitize();
         assert_eq!(s.default_zoom_percent, ZOOM_MIN);
+        assert_eq!(s.layout_font_scale_percent, LAYOUT_FONT_SCALE_MIN);
         assert_eq!(s.editor_tab_size, 2);
     }
 
@@ -432,6 +444,7 @@ mod tests {
         assert!(!loaded.use_custom_margins);
         assert!(loaded.enable_tex_math);
         assert!(loaded.use_comfortable_width);
+        assert_eq!(loaded.layout_font_scale_percent, LAYOUT_FONT_SCALE_DEFAULT);
         assert_eq!(loaded.margin_top_mm, 20.0);
         assert_eq!(loaded.margin_bottom_mm, 20.0);
         assert_eq!(loaded.margin_left_mm, 20.0);
@@ -459,6 +472,7 @@ mod tests {
             margin_bottom_mm: 15.0,
             margin_left_mm: 25.0,
             margin_right_mm: 10.0,
+            layout_font_scale_percent: 135,
             show_a4_page_numbers: false,
             force_white_paper_on_print: false,
             show_pagebreak_hint_in_notepad: false,

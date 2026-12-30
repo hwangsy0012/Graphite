@@ -60,10 +60,18 @@
           <select id="theme-select" aria-label="Theme"></select>
         </label>
 
-        <div class="zoom-control" title="Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)">
+        <div id="zoom-control" class="zoom-control" title="Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)">
+          <span id="lbl-paper-zoom" class="zoom-control-label">용지</span>
           <button id="btn-zoom-out" class="zoom-btn" aria-label="Zoom out">−</button>
           <button id="btn-zoom-reset" class="zoom-readout" title="100%로 초기화 (Ctrl+Shift+0)">100%</button>
           <button id="btn-zoom-in" class="zoom-btn" aria-label="Zoom in">+</button>
+        </div>
+
+        <div id="font-scale-control" class="zoom-control font-scale-control" title="레이아웃 · 인쇄 글꼴 배율 (50%–200%, 인쇄에 동일 반영)">
+          <span id="lbl-font-scale" class="zoom-control-label">글꼴</span>
+          <button id="btn-font-scale-out" class="zoom-btn" aria-label="Decrease font scale">−</button>
+          <button id="btn-font-scale-reset" class="zoom-readout" title="글꼴 배율 100%로 초기화">100%</button>
+          <button id="btn-font-scale-in" class="zoom-btn" aria-label="Increase font scale">+</button>
         </div>
 
         <button id="btn-search" class="tool-btn" title="문서 내 검색 (Ctrl+F)">
@@ -159,7 +167,7 @@
         <div class="options-title-wrap">
           <span class="options-gear">⚙</span>
           <h2 id="opt-modal-title" class="options-title">옵션</h2>
-          <span id="opt-version-badge" class="options-version">v1.0.4</span>
+          <span id="opt-version-badge" class="options-version">v1.0.5</span>
         </div>
         <button id="btn-options-close" class="options-close-btn" aria-label="Close options">×</button>
       </div>
@@ -330,6 +338,17 @@
                 <span class="opt-unit">mm</span>
               </div>
             </label>
+          </div>
+
+          <div class="opt-row">
+            <div class="opt-row-text">
+              <div id="opt-lbl-layout-font-scale" class="opt-label">레이아웃 · 인쇄 글꼴 배율</div>
+              <div id="opt-sub-layout-font-scale" class="opt-sub">종이 배율과 별도로 본문 글꼴 크기를 조절하며 인쇄에 동일 반영됩니다 (50%–200%)</div>
+            </div>
+            <div class="opt-range-wrap">
+              <input id="opt-layout-font-scale" class="opt-range" type="range" min="50" max="200" step="5" value="100" />
+              <span id="opt-layout-font-scale-val" class="opt-range-val">100%</span>
+            </div>
           </div>
 
           <label class="opt-row opt-toggle-row">

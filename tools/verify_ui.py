@@ -162,6 +162,7 @@ HARNESS_JS = r"""
     const firstSheetContent = contents[0] ? contents[0].innerText.slice(0, 120) : '';
     const sheetTexts = contents.map((c) => c.innerText.slice(0, 60));
     const sheetCs = sheets[0] ? window.getComputedStyle(sheets[0]) : null;
+    const contentCs = contents[0] ? window.getComputedStyle(contents[0]) : null;
     const firstCaptionEl = document.querySelector('.sheet-caption');
     const modeLayoutBtn = document.getElementById('btn-mode-layout');
 
@@ -171,6 +172,7 @@ HARNESS_JS = r"""
       slotHeightPx: firstSlotRect.height,
       sheetInnerWidthPx: sheets[0] ? sheets[0].offsetWidth : 0,
       sheetInnerHeightPx: sheets[0] ? sheets[0].offsetHeight : 0,
+      sheetFontSizePx: contentCs ? parseFloat(contentCs.fontSize) || 0 : 0,
       sheetPadTopPx: sheetCs ? parseFloat(sheetCs.paddingTop) || 0 : 0,
       sheetPadRightPx: sheetCs ? parseFloat(sheetCs.paddingRight) || 0 : 0,
       sheetPadBottomPx: sheetCs ? parseFloat(sheetCs.paddingBottom) || 0 : 0,
@@ -235,12 +237,14 @@ HARNESS_JS = r"""
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
       const cwBtn = document.getElementById('btn-comfortable-width');
+      const fsCtrl = document.getElementById('font-scale-control');
       const toolbar = document.querySelector('.toolbar');
       emitReport({
         scenario,
         notepad: measureNotepadLines(),
         comfortBtnVisible: cwBtn.getBoundingClientRect().width > 0,
         comfortBtnActive: cwBtn.classList.contains('active'),
+        fontScaleVisible: fsCtrl.getBoundingClientRect().width > 0,
         toolbarHeight: toolbar.getBoundingClientRect().height,
       });
     } else if (scenario === 'notepad_full_width') {
@@ -281,7 +285,29 @@ HARNESS_JS = r"""
       window.__graphiteReceiveState(snap);
       await waitForImagesAndLayout();
       const cwBtn = document.getElementById('btn-comfortable-width');
-      emitReport({ scenario, a4: measureA4Sheets(), comfortBtnVisible: cwBtn.getBoundingClientRect().width > 0 });
+      const fsCtrl = document.getElementById('font-scale-control');
+      const toolbar = document.querySelector('.toolbar');
+      emitReport({
+        scenario,
+        a4: measureA4Sheets(),
+        comfortBtnVisible: cwBtn.getBoundingClientRect().width > 0,
+        fontScaleVisible: fsCtrl.getBoundingClientRect().width > 0,
+        fontScaleReadout: document.getElementById('btn-font-scale-reset').textContent,
+        toolbarHeight: toolbar.getBoundingClientRect().height,
+      });
+    } else if (scenario === 'a4_font_scale_140') {
+      snap.view_mode = 'layout_a4';
+      snap.active_tab.zoom_percent = 100;
+      snap.settings.layout_font_scale_percent = 140;
+      window.__graphiteReceiveState(snap);
+      await waitForImagesAndLayout();
+      const fsCtrl = document.getElementById('font-scale-control');
+      emitReport({
+        scenario,
+        a4: measureA4Sheets(),
+        fontScaleVisible: fsCtrl.getBoundingClientRect().width > 0,
+        fontScaleReadout: document.getElementById('btn-font-scale-reset').textContent,
+      });
     } else if (scenario === 'a4_150') {
       snap.view_mode = 'layout_a4';
       snap.active_tab.zoom_percent = 150;
@@ -669,6 +695,11 @@ def parse_pdf_mediabox(pdf_path: Path) -> tuple[float, float] | None:
     return (float(m.group(1)), float(m.group(2)))
 
 
+def count_pdf_pages(pdf_path: Path) -> int:
+    data = pdf_path.read_bytes()
+    return len(re.findall(rb"/Type\s*/Page(?!s)\b", data))
+
+
 def main() -> int:
     global EDGE_USER_DATA
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -719,6 +750,7 @@ def main() -> int:
             ("links", "links_and_folder_nav", "20_url_confirm_modal.png"),
             ("guide", "notepad_full_width", "21_notepad_full_width.png"),
             ("guide", "fullscreen_layout_1920", "22_fullscreen_1920.png"),
+            ("guide", "a4_font_scale_140", "23_a4_font_scale_140.png"),
         ]
 
         for doc_key, sc_name, png_name in scenarios:
@@ -747,6 +779,12 @@ def main() -> int:
         math_pdf_path = OUT_DIR / "18_print_math_a4.pdf"
         print("[verify_ui] Generating real TeX Math A4 Print PDF ...")
         edge_print_pdf(math_pdf_url, math_pdf_path)
+
+        # Print-to-PDF at 140% Layout font scale to verify 1:1 WYSIWYG print parity
+        fs140_pdf_url = f"http://127.0.0.1:{port}/scenario/guide/a4_font_scale_140"
+        fs140_pdf_path = OUT_DIR / "24_print_font_scale_140.pdf"
+        print("[verify_ui] Generating real 140% Font Scale A4 Print PDF ...")
+        edge_print_pdf(fs140_pdf_url, fs140_pdf_path)
 
         # ================= Assertions =================
         n100 = reports["notepad_100"]["notepad"]
@@ -928,6 +966,33 @@ def main() -> int:
             failures.append("Comfortable width button MUST be hidden in Layout Mode!")
         if not (fs_rep["fullscreenBtnText"] == "창 화면" and not fs_rep["comfortBtnVisible"] and not fs_rep["a4"]["overflowPages"] and fs_rep["a4"]["sheetInnerWidthPx"] > 780):
             failures.append(f"Fullscreen 1920x1080 Layout check failed: {fs_rep}")
+
+        fs140_rep = reports["a4_font_scale_140"]
+        fs140_ratio = fs140_rep["a4"]["sheetFontSizePx"] / max(0.01, a4_rep["a4"]["sheetFontSizePx"])
+        fs140_pdf_size = fs140_pdf_path.stat().st_size
+        fs140_pdf_pages = count_pdf_pages(fs140_pdf_path)
+        print(
+            f"  [Font Scale] notepad_vis={np100_rep['fontScaleVisible']} a4_vis={a4_rep['fontScaleVisible']} a4_toolbarH={a4_rep['toolbarHeight']:.0f}px "
+            f"| 100%={a4_rep['a4']['sheetFontSizePx']:.2f}px ({a4_rep['a4']['pageCount']}p) "
+            f"| 140%={fs140_rep['a4']['sheetFontSizePx']:.2f}px ratio={fs140_ratio:.2f} ({fs140_rep['a4']['pageCount']}p) "
+            f"| PDF={fs140_pdf_pages}p ({fs140_pdf_size:,} bytes) overflows={fs140_rep['a4']['overflowPages']}"
+        )
+        if np100_rep["fontScaleVisible"]:
+            failures.append("Font scale control MUST be hidden in Notepad Mode!")
+        if not (a4_rep["fontScaleVisible"] and a4_rep["toolbarHeight"] <= 52):
+            failures.append(f"Layout toolbar check failed (fontScaleVisible/single-row): {a4_rep}")
+        if not (
+            fs140_rep["fontScaleVisible"]
+            and fs140_rep["fontScaleReadout"] == "140%"
+            and 1.35 <= fs140_ratio <= 1.45
+            and fs140_rep["a4"]["pageCount"] >= a4_rep["a4"]["pageCount"]
+            and not fs140_rep["a4"]["overflowPages"]
+        ):
+            failures.append(f"Layout 140% font scale check failed: {fs140_rep}")
+        if fs140_pdf_size < 15_000 or fs140_pdf_pages != fs140_rep["a4"]["pageCount"]:
+            failures.append(
+                f"140% Font Scale PDF mismatch: pages={fs140_pdf_pages} (exp {fs140_rep['a4']['pageCount']}) size={fs140_pdf_size}"
+            )
 
         (OUT_DIR / "reports.json").write_text(json.dumps(reports, ensure_ascii=False, indent=2), encoding="utf-8")
 

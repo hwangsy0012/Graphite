@@ -13,6 +13,10 @@
   const ZOOM_MAX = 300;
   const ZOOM_STEP = 10;
 
+  const FONT_SCALE_MIN = 50;
+  const FONT_SCALE_MAX = 200;
+  const FONT_SCALE_STEP = 5;
+
   const PAPER_MIN_MM = 80;
   const PAPER_MAX_MM = 600;
   const MARGIN_MIN_MM = 0;
@@ -62,6 +66,13 @@
       themeTitle: '메모장·레이아웃 공유 테마',
       zoomTitle: 'Ctrl+Shift+(+/-, 휠) 또는 Ctrl+(+/-, 휠)',
       zoomResetTitle: '100%로 초기화 (Ctrl+Shift+0)',
+      paperZoomLabel: '용지',
+      fontScaleLabel: '글꼴',
+      fontScaleTitle: '레이아웃 · 인쇄 글꼴 배율 (50%–200%, 인쇄에 동일 반영)',
+      fontScaleResetTitle: '글꼴 배율 100%로 초기화',
+      statusZoomLayout: (paperPct, fontPct) => `용지 ${paperPct}% · 글꼴 ${fontPct}%`,
+      optLblLayoutFontScale: '레이아웃 · 인쇄 글꼴 배율',
+      optSubLayoutFontScale: '종이 배율과 별도로 본문 글꼴 크기를 조절하며 인쇄에 동일 반영됩니다 (50%–200%)',
       search: '검색',
       searchTitle: '문서 내 검색 (Ctrl+F)',
       searchPlaceholder: '문서 내 검색...',
@@ -189,6 +200,13 @@
       themeTitle: 'Shared theme for Notepad and Layout Mode',
       zoomTitle: 'Ctrl+Shift+(+/-, Wheel) or Ctrl+(+/-, Wheel)',
       zoomResetTitle: 'Reset zoom to 100% (Ctrl+Shift+0)',
+      paperZoomLabel: 'Paper',
+      fontScaleLabel: 'Font',
+      fontScaleTitle: 'Layout & print font scale (50%–200%, applied 1:1 on print)',
+      fontScaleResetTitle: 'Reset font scale to 100%',
+      statusZoomLayout: (paperPct, fontPct) => `Paper ${paperPct}% · Font ${fontPct}%`,
+      optLblLayoutFontScale: 'Layout & Print Font Scale',
+      optSubLayoutFontScale: 'Scales document font size independently of paper zoom and applies 1:1 on print (50%–200%)',
       search: 'Find',
       searchTitle: 'Find in document (Ctrl+F)',
       searchPlaceholder: 'Find in document...',
@@ -331,9 +349,15 @@
     lblTheme: document.getElementById('lbl-theme'),
     themeSelect: document.getElementById('theme-select'),
     zoomControl: document.querySelector('.zoom-control'),
+    lblPaperZoom: document.getElementById('lbl-paper-zoom'),
     btnZoomOut: document.getElementById('btn-zoom-out'),
     btnZoomReset: document.getElementById('btn-zoom-reset'),
     btnZoomIn: document.getElementById('btn-zoom-in'),
+    fontScaleControl: document.getElementById('font-scale-control'),
+    lblFontScale: document.getElementById('lbl-font-scale'),
+    btnFontScaleOut: document.getElementById('btn-font-scale-out'),
+    btnFontScaleReset: document.getElementById('btn-font-scale-reset'),
+    btnFontScaleIn: document.getElementById('btn-font-scale-in'),
     btnSearch: document.getElementById('btn-search'),
     lblSearch: document.getElementById('lbl-search'),
     btnEnterEdit: document.getElementById('btn-enter-edit'),
@@ -405,6 +429,8 @@
     optMarginBottom: document.getElementById('opt-margin-bottom'),
     optMarginLeft: document.getElementById('opt-margin-left'),
     optMarginRight: document.getElementById('opt-margin-right'),
+    optLayoutFontScale: document.getElementById('opt-layout-font-scale'),
+    optLayoutFontScaleVal: document.getElementById('opt-layout-font-scale-val'),
     optPageNumbers: document.getElementById('opt-page-numbers'),
     optPrintWhite: document.getElementById('opt-print-white'),
     optNotepadPb: document.getElementById('opt-notepad-pb'),
@@ -547,7 +573,11 @@
     dom.lblTheme.textContent = t.theme;
     dom.themeSelect.parentElement.title = t.themeTitle;
     if (dom.zoomControl) dom.zoomControl.title = t.zoomTitle;
+    dom.lblPaperZoom.textContent = t.paperZoomLabel;
     dom.btnZoomReset.title = t.zoomResetTitle;
+    dom.lblFontScale.textContent = t.fontScaleLabel;
+    dom.fontScaleControl.title = t.fontScaleTitle;
+    dom.btnFontScaleReset.title = t.fontScaleResetTitle;
     dom.lblSearch.textContent = t.search;
     dom.btnSearch.title = t.searchTitle;
     dom.searchInput.placeholder = t.searchPlaceholder;
@@ -613,6 +643,8 @@
     document.getElementById('opt-lbl-m-bottom').textContent = t.optLblMBottom;
     document.getElementById('opt-lbl-m-left').textContent = t.optLblMLeft;
     document.getElementById('opt-lbl-m-right').textContent = t.optLblMRight;
+    document.getElementById('opt-lbl-layout-font-scale').textContent = t.optLblLayoutFontScale;
+    document.getElementById('opt-sub-layout-font-scale').textContent = t.optSubLayoutFontScale;
     document.getElementById('opt-lbl-page-numbers').textContent = t.optLblPageNumbers;
     document.getElementById('opt-sub-page-numbers').textContent = t.optSubPageNumbers;
     document.getElementById('opt-lbl-print-white').textContent = t.optLblPrintWhite;
@@ -673,6 +705,10 @@
     dom.optMarginBottom.value = fmtMm(geom.marginBottomMm);
     dom.optMarginLeft.value = fmtMm(geom.marginLeftMm);
     dom.optMarginRight.value = fmtMm(geom.marginRightMm);
+
+    const fontPct = applyLayoutFontScale(settings.layout_font_scale_percent);
+    dom.optLayoutFontScale.value = String(fontPct);
+    dom.optLayoutFontScaleVal.textContent = `${fontPct}%`;
 
     dom.optPageNumbers.checked = !!settings.show_a4_page_numbers;
     dom.optPrintWhite.checked = !!settings.force_white_paper_on_print;
@@ -824,6 +860,16 @@
     dom.body.dataset.dark = theme.is_dark ? 'true' : 'false';
   }
 
+  function applyLayoutFontScale(percent) {
+    const raw = Number(percent);
+    const clamped = Number.isFinite(raw)
+      ? Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, Math.round(raw)))
+      : 100;
+    document.documentElement.style.setProperty('--layout-font-scale', String(clamped / 100));
+    dom.btnFontScaleReset.textContent = `${clamped}%`;
+    return clamped;
+  }
+
   function applyZoom(mode, percent) {
     const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, percent));
     const factor = clamped / 100;
@@ -836,7 +882,7 @@
       root.setProperty('--sheet-scale', '1');
     }
     dom.btnZoomReset.textContent = `${clamped}%`;
-    dom.statusZoomInfo.textContent = `${clamped}%`;
+    updateStatusBar();
   }
 
   function renderMathInContainer(rootEl) {
@@ -1049,6 +1095,9 @@
 
     const geom = resolvePageGeometry(state && state.settings, theme);
     applyPageGeometry(geom);
+    applyLayoutFontScale(
+      state && state.settings ? state.settings.layout_font_scale_percent : 100
+    );
 
     const footerReservePx = measureMmToPx(11);
     const maxContentHeight = Math.max(120, measureMmToPx(geom.contentHeightMm) - footerReservePx);
@@ -1484,7 +1533,15 @@
     }
 
     dom.statusThemeInfo.textContent = state.active_theme ? state.active_theme.name : '';
-    dom.statusZoomInfo.textContent = `${tab.zoom_percent}%`;
+    if (state.view_mode === 'layout_a4') {
+      const fontPct =
+        state.settings && Number.isFinite(Number(state.settings.layout_font_scale_percent))
+          ? Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, Math.round(Number(state.settings.layout_font_scale_percent))))
+          : 100;
+      dom.statusZoomInfo.textContent = t.statusZoomLayout(tab.zoom_percent, fontPct);
+    } else {
+      dom.statusZoomInfo.textContent = `${tab.zoom_percent}%`;
+    }
   }
 
   // ======================== Main State Receiver ========================
@@ -1503,7 +1560,7 @@
     dom.body.dataset.mode = snapshot.view_mode;
     dom.body.dataset.edit = tab.edit_mode;
 
-    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.4'}`;
+    dom.optVersionBadge.textContent = `v${snapshot.app_version || '1.0.5'}`;
     dom.optEditionPill.textContent = snapshot.is_portable ? t.optPortable : t.optInstalled;
     dom.optEditionPill.title = snapshot.settings_path || '';
 
@@ -1566,7 +1623,11 @@
     }
 
     const mathEnabled = snapshot.settings ? snapshot.settings.enable_tex_math !== false : true;
-    const geomKey = `${geom.preset}|${geom.widthMm}x${geom.heightMm}|${geom.marginTopMm},${geom.marginRightMm},${geom.marginBottomMm},${geom.marginLeftMm}|math:${mathEnabled}`;
+    const fontScalePct =
+      snapshot.settings && Number.isFinite(Number(snapshot.settings.layout_font_scale_percent))
+        ? Math.round(Number(snapshot.settings.layout_font_scale_percent))
+        : 100;
+    const geomKey = `${geom.preset}|${geom.widthMm}x${geom.heightMm}|${geom.marginTopMm},${geom.marginRightMm},${geom.marginBottomMm},${geom.marginLeftMm}|math:${mathEnabled}|fs:${fontScalePct}`;
     const renderKey = `${tab.id}|${snapshot.theme_id}|${geomKey}|${tab.rendered_html.length}|${hashQuick(tab.rendered_html)}`;
     const contentChanged = renderKey !== lastRenderedKey;
     if (contentChanged) {
@@ -1638,6 +1699,26 @@
     state.active_tab.zoom_percent = 100;
     applyZoom(state.view_mode, 100);
     sendIpc({ type: 'reset_zoom' });
+  }
+
+  function stepFontScale(delta) {
+    if (!state || !state.settings) return;
+    const cur = Number(state.settings.layout_font_scale_percent) || 100;
+    const next = Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, cur + delta));
+    state.settings.layout_font_scale_percent = next;
+    applyLayoutFontScale(next);
+    dom.optLayoutFontScale.value = String(next);
+    dom.optLayoutFontScaleVal.textContent = `${next}%`;
+    sendIpc({ type: 'set_layout_font_scale', percent: next });
+  }
+
+  function resetFontScale() {
+    if (!state || !state.settings) return;
+    state.settings.layout_font_scale_percent = 100;
+    applyLayoutFontScale(100);
+    dom.optLayoutFontScale.value = '100';
+    dom.optLayoutFontScaleVal.textContent = '100%';
+    sendIpc({ type: 'reset_layout_font_scale' });
   }
 
   // ======================== Print Pipeline ========================
@@ -1713,6 +1794,10 @@
   dom.btnZoomOut.addEventListener('click', () => stepZoom(-ZOOM_STEP));
   dom.btnZoomIn.addEventListener('click', () => stepZoom(ZOOM_STEP));
   dom.btnZoomReset.addEventListener('click', resetZoom);
+
+  dom.btnFontScaleOut.addEventListener('click', () => stepFontScale(-FONT_SCALE_STEP));
+  dom.btnFontScaleIn.addEventListener('click', () => stepFontScale(FONT_SCALE_STEP));
+  dom.btnFontScaleReset.addEventListener('click', resetFontScale);
 
   dom.btnSearch.addEventListener('click', () => (searchOpen ? closeSearchBar() : openSearchBar()));
   dom.btnSearchClose.addEventListener('click', closeSearchBar);
@@ -1834,6 +1919,16 @@
     input.addEventListener('change', () => {
       commitSettingsPatch(Object.assign({ use_custom_margins: true }, readMarginInputs()));
     });
+  });
+  dom.optLayoutFontScale.addEventListener('input', (e) => {
+    dom.optLayoutFontScaleVal.textContent = `${e.target.value}%`;
+  });
+  dom.optLayoutFontScale.addEventListener('change', (e) => {
+    const val = Math.max(
+      FONT_SCALE_MIN,
+      Math.min(FONT_SCALE_MAX, parseInt(e.target.value, 10) || 100)
+    );
+    commitSettingsPatch({ layout_font_scale_percent: val });
   });
   dom.optPageNumbers.addEventListener('change', (e) =>
     commitSettingsPatch({ show_a4_page_numbers: e.target.checked })
