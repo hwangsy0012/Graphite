@@ -24,6 +24,7 @@
   --theme-a4-margin-bottom: 20mm;
   --theme-a4-margin-x: 20mm;
   --theme-sentence-max: 72ch;
+  --theme-sentence-max-px: 640px;
   --theme-line-height: 1.68;
   --theme-letter-spacing: 0em;
   --theme-paragraph-gap: 0.85em;
@@ -738,12 +739,15 @@ body[data-edit="read_only"][data-mode="layout_a4"] #layout-view {
   display: flex;
 }
 
+body[data-edit="read_only"] #editor-view {
+  display: none !important;
+}
 body[data-edit="editing"] #notepad-view,
 body[data-edit="editing"] #layout-view {
-  display: none;
+  display: none !important;
 }
 body[data-edit="editing"] #editor-view {
-  display: flex;
+  display: flex !important;
 }
 
 /* =========================== Mode 1: Notepad Mode =========================== */
@@ -756,10 +760,10 @@ body[data-edit="editing"] #editor-view {
 }
 
 .notepad-article {
-  width: var(--theme-notepad-width);
+  /* Fixed column measure at scale 1.0 so zooming Notepad Mode ALWAYS reduces characters per line! */
+  width: min(var(--theme-notepad-width), var(--theme-sentence-max-px));
   max-width: 100%;
   margin: 0 auto;
-  /* Zoom scales font size directly so chars per line decrease cleanly inside the window! */
   font-size: calc(var(--theme-font-size-pt) * var(--notepad-zoom));
 }
 
@@ -767,7 +771,7 @@ body[data-edit="editing"] #editor-view {
 .notepad-article > ul,
 .notepad-article > ol,
 .notepad-article > blockquote {
-  max-width: var(--theme-sentence-max);
+  max-width: 100%;
 }
 
 /* Subtle non-breaking pagebreak hint inside Notepad mode */
@@ -917,7 +921,7 @@ body[data-dark="true"] .a4-sheet {
 #a4-split-probe > ul,
 #a4-split-probe > ol,
 #a4-split-probe > blockquote {
-  max-width: var(--theme-sentence-max);
+  max-width: min(100%, var(--theme-sentence-max-px));
 }
 
 /* =========================== Shared Markdown Typography =========================== */
@@ -1099,7 +1103,12 @@ body[data-dark="true"] .a4-sheet {
   border-radius: 4px;
 }
 
-/* Search Highlights */
+/* Subtle dark-theme friendly paper frame on embedded SVG/images */
+body[data-dark="true"] .md-content img {
+  background: rgba(255, 255, 255, 0.96);
+  padding: 6px;
+  border-radius: 8px;
+}
 mark.search-hit {
   background: #fef08a;
   color: #111827;

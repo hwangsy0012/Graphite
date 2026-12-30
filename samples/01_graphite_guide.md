@@ -1,6 +1,6 @@
 # Graphite 종합 열람 및 A4 인쇄 가이드
 
-**Graphite**는 Windows 11 환경에서 `.md` 파일을 가볍고 정확하게 열람하고 **A4 용지(210 × 297 mm)**로 인쇄하기 위해 설계된 Rust 기반 모더니즘 문서 스튜디오입니다.
+**Graphite**는 Windows 11 환경에서 `.md` 파일을 가볍고 정확하게 열람하고 **A4 용지(210 × 297 mm)** 로 인쇄하기 위해 설계된 Rust 기반 모더니즘 문서 스튜디오입니다.
 
 ![Graphite 아키텍처 다이어그램](./assets/sample_diagram.svg)
 

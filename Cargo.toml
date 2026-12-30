@@ -1,6 +1,6 @@
 [package]
 name = "graphite"
-version = "0.4.0"
+version = "0.5.1"
 edition = "2024"
 description = "Graphite — Modernist Markdown Viewer & A4 Print Studio for Windows 11"
 license = "MIT"

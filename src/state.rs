@@ -161,6 +161,18 @@ pub struct ActiveTabDto {
     pub disk_content_len: usize,
 }
 
+/// Strips Windows verbatim extended-length prefix (`\\?\`) for clean user-facing path display.
+fn display_path(path: &Path) -> String {
+    let raw = path.display().to_string();
+    if let Some(stripped) = raw.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{stripped}")
+    } else if let Some(stripped) = raw.strip_prefix(r"\\?\") {
+        stripped.to_string()
+    } else {
+        raw
+    }
+}
+
 /// Complete state snapshot pushed from Rust to the embedded WebView UI.
 #[derive(Debug, Clone, Serialize)]
 pub struct UiSnapshot {
@@ -565,7 +577,7 @@ impl AppState {
             .map(|t| TabSummaryDto {
                 id: t.id,
                 title: t.title.clone(),
-                file_path: t.file_path.as_ref().map(|p| p.display().to_string()),
+                file_path: t.file_path.as_deref().map(display_path),
                 is_dirty: t.is_dirty(),
                 edit_mode: t.edit_mode,
                 externally_modified: t.externally_modified,
@@ -575,7 +587,7 @@ impl AppState {
         let active_tab = self.active_tab().map(|t| ActiveTabDto {
             id: t.id,
             title: t.title.clone(),
-            file_path: t.file_path.as_ref().map(|p| p.display().to_string()),
+            file_path: t.file_path.as_deref().map(display_path),
             is_dirty: t.is_dirty(),
             edit_mode: t.edit_mode,
             zoom_percent: t.zoom_percent,
@@ -786,6 +798,22 @@ mod tests {
         assert_eq!(state.active_tab().unwrap().zoom_percent, 290);
         state.reset_zoom();
         assert_eq!(state.active_tab().unwrap().zoom_percent, ZOOM_DEFAULT);
+    }
+
+    #[test]
+    fn display_path_strips_windows_verbatim_prefix() {
+        assert_eq!(
+            display_path(Path::new(r"\\?\C:\Users\demo\doc.md")),
+            r"C:\Users\demo\doc.md"
+        );
+        assert_eq!(
+            display_path(Path::new(r"\\?\UNC\server\share\doc.md")),
+            r"\\server\share\doc.md"
+        );
+        assert_eq!(
+            display_path(Path::new(r"C:\normal\doc.md")),
+            r"C:\normal\doc.md"
+        );
     }
 
     #[test]

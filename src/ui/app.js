@@ -102,6 +102,26 @@
 
   // ======================== Theme Application ========================
 
+  function measureBaseSentenceMaxPx(theme) {
+    if (!theme || !theme.sentence_max_ch) {
+      return '100%';
+    }
+    const probe = document.createElement('div');
+    probe.style.position = 'fixed';
+    probe.style.top = '-9999px';
+    probe.style.left = '-9999px';
+    probe.style.visibility = 'hidden';
+    probe.style.fontFamily = theme.font_family;
+    probe.style.fontSize = `${theme.base_font_size_pt}pt`;
+    probe.style.letterSpacing = `${theme.letter_spacing_em}em`;
+    // Malgun Gothic / Korean fonts have narrower '0' glyphs than average prose; calibrate at 1.18x for crisp Swiss measure
+    probe.style.width = `calc(${theme.sentence_max_ch}ch * 1.18)`;
+    document.body.appendChild(probe);
+    const px = Math.round(probe.getBoundingClientRect().width);
+    probe.remove();
+    return `${Math.max(360, px)}px`;
+  }
+
   function applyTheme(theme) {
     if (!theme) return;
     const root = document.documentElement.style;
@@ -116,6 +136,7 @@
       '--theme-sentence-max',
       theme.sentence_max_ch ? `${theme.sentence_max_ch}ch` : 'none'
     );
+    root.setProperty('--theme-sentence-max-px', measureBaseSentenceMaxPx(theme));
     root.setProperty('--theme-line-height', String(theme.line_height));
     root.setProperty('--theme-letter-spacing', `${theme.letter_spacing_em}em`);
     root.setProperty('--theme-paragraph-gap', `${theme.paragraph_gap_em}em`);
@@ -792,6 +813,7 @@
     const isEditing = tab.edit_mode === 'editing';
     dom.btnEnterEdit.classList.toggle('hidden', isEditing);
     dom.editActiveGroup.classList.toggle('hidden', !isEditing);
+    dom.editorView.classList.toggle('hidden', !isEditing);
 
     // TOC drawer
     dom.tocDrawer.classList.toggle('hidden', !snapshot.toc_open);
